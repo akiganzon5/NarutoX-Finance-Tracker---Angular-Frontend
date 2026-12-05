@@ -1,4 +1,4 @@
-export const environment = {
+﻿export const environment = {
   production: true,
-  apiUrl: '/api'
+  apiUrl: 'https://narutox-api.salmonbay-7672cce9.southeastasia.azurecontainerapps.io/api'
 };
