@@ -1,0 +1,660 @@
+<div class="wallet-page">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Wallet</h1>
+      <p class="page-subtitle">
+        Manage your personal and shared expenses.
+      </p>
+    </div>
+
+    <button
+      class="primary-button"
+      type="button"
+      (click)="addSharedWallet()">
+      <span class="button-icon">+</span>
+      Add Shared Wallet
+    </button>
+  </div>
+
+  <!-- ACTION MESSAGE -->
+  <div
+    class="action-message"
+    *ngIf="actionMessage">
+    {{ actionMessage }}
+
+    <button
+      type="button"
+      class="message-close"
+      (click)="actionMessage = ''"
+      aria-label="Dismiss message">
+      ×
+    </button>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading wallets...</p>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-message" *ngIf="!loading && errorMessage">
+    <p>{{ errorMessage }}</p>
+
+    <button
+      type="button"
+      class="secondary-button"
+      (click)="loadWallets()">
+      Retry
+    </button>
+  </div>
+
+  <ng-container *ngIf="!loading && !errorMessage">
+
+    <!-- PERSONAL WALLET -->
+    <section class="wallet-section" *ngIf="personalWallet">
+
+      <div class="section-heading">
+        <div>
+          <h2>Personal Wallet</h2>
+          <p>Your personal expense tracker.</p>
+        </div>
+      </div>
+
+      <div class="wallet-card personal-card">
+
+        <div class="card-top">
+          <div class="wallet-icon personal-icon">
+            <span>♙</span>
+          </div>
+
+          <div class="wallet-title">
+            <h3>{{ personalWallet.walletName }}</h3>
+            <span class="wallet-type personal-label">
+              PERSONAL
+            </span>
+          </div>
+
+          <button
+            class="icon-button"
+            type="button"
+            title="Edit personal budget"
+            aria-label="Edit personal budget"
+            (click)="editPersonalBudget(personalWallet)">
+            ⋮
+          </button>
+        </div>
+
+        <div class="wallet-stats">
+
+          <div class="stat">
+            <span class="stat-label">Budget</span>
+            <span class="stat-value">
+              <ng-container
+                *ngIf="personalWallet.budget !== null; else noPersonalBudget">
+                {{ personalWallet.budget | currency:'PHP':'₱':'1.2-2' }}
+              </ng-container>
+
+              <ng-template #noPersonalBudget>
+                <span class="muted-value">No budget</span>
+              </ng-template>
+            </span>
+          </div>
+
+          <div class="stat">
+            <span class="stat-label">Total Expenses</span>
+            <span class="stat-value expense-value">
+              {{ personalWallet.totalExpenses | currency:'PHP':'₱':'1.2-2' }}
+            </span>
+          </div>
+
+          <div class="stat">
+            <span class="stat-label">Remaining Budget</span>
+            <span class="stat-value">
+              <ng-container
+                *ngIf="personalWallet.remainingBudget !== null; else noPersonalRemaining">
+                {{ personalWallet.remainingBudget | currency:'PHP':'₱':'1.2-2' }}
+              </ng-container>
+
+              <ng-template #noPersonalRemaining>
+                <span class="muted-value">—</span>
+              </ng-template>
+            </span>
+          </div>
+
+        </div>
+
+        <div class="card-footer">
+          <div class="footer-info">
+            <span>{{ personalWallet.expenseCount }} expenses</span>
+          </div>
+
+          <button
+            type="button"
+            class="text-button"
+            (click)="openWallet(personalWallet)">
+            View Wallet
+            <span>→</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SHARED WALLETS -->
+    <section class="wallet-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Shared Wallets</h2>
+          <p>Wallets shared with other members.</p>
+        </div>
+      </div>
+
+      <!-- EMPTY -->
+      <div class="empty-state" *ngIf="sharedWallets.length === 0">
+        <div class="empty-icon">♧</div>
+
+        <h3>No shared wallets yet</h3>
+
+        <p>
+          Create a shared wallet to track expenses with other people.
+        </p>
+
+        <button
+          type="button"
+          class="primary-button"
+          (click)="addSharedWallet()">
+          + Create Shared Wallet
+        </button>
+      </div>
+
+      <!-- GRID -->
+      <div class="wallet-grid" *ngIf="sharedWallets.length > 0">
+
+        <div
+          class="wallet-card shared-card"
+          *ngFor="let wallet of sharedWallets">
+
+          <div class="card-top">
+            <div class="wallet-icon shared-icon">
+              <span>♧</span>
+            </div>
+
+            <div class="wallet-title">
+              <h3>{{ wallet.walletName }}</h3>
+              <span class="wallet-type shared-label">
+                SHARED
+              </span>
+            </div>
+
+            <div class="wallet-actions">
+              <button
+                class="icon-button"
+                type="button"
+                title="Edit shared wallet"
+                aria-label="Edit shared wallet"
+                (click)="editWallet(wallet)">
+                ✎
+              </button>
+
+              <button
+                class="icon-button deactivate-button"
+                type="button"
+                title="Deactivate shared wallet"
+                aria-label="Deactivate shared wallet"
+                [disabled]="checkingDeactivate"
+                (click)="deactivateWallet(wallet)">
+                <span *ngIf="!checkingDeactivate">⋮</span>
+                <span *ngIf="checkingDeactivate">…</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- STATS -->
+          <div class="wallet-stats">
+
+            <div class="stat">
+              <span class="stat-label">Budget</span>
+              <span class="stat-value">
+                <ng-container
+                  *ngIf="wallet.budget !== null; else noSharedBudget">
+                  {{ wallet.budget | currency:'PHP':'₱':'1.2-2' }}
+                </ng-container>
+
+                <ng-template #noSharedBudget>
+                  <span class="muted-value">No budget</span>
+                </ng-template>
+              </span>
+            </div>
+
+            <div class="stat">
+              <span class="stat-label">Total Expenses</span>
+              <span class="stat-value expense-value">
+                {{ wallet.totalExpenses | currency:'PHP':'₱':'1.2-2' }}
+              </span>
+            </div>
+
+            <div class="stat">
+              <span class="stat-label">Remaining Budget</span>
+              <span class="stat-value">
+                <ng-container
+                  *ngIf="wallet.remainingBudget !== null; else noSharedRemaining">
+                  {{ wallet.remainingBudget | currency:'PHP':'₱':'1.2-2' }}
+                </ng-container>
+
+                <ng-template #noSharedRemaining>
+                  <span class="muted-value">—</span>
+                </ng-template>
+              </span>
+            </div>
+
+          </div>
+
+          <!-- BALANCE SUMMARY -->
+          <div
+            class="net-position balance-summary"
+            *ngIf="wallet.currentUserNetPosition !== null">
+
+            <div
+              class="balance-row receive-row"
+              *ngIf="getAmountToReceive(wallet)! > 0.005">
+              <span class="balance-label">Amount to Receive</span>
+              <span class="balance-value positive-position">
+                {{ getAmountToReceive(wallet)! | currency:'PHP':'₱':'1.2-2' }}
+              </span>
+            </div>
+
+            <div
+              class="balance-row pay-row"
+              *ngIf="getAmountToPay(wallet)! > 0.005">
+              <span class="balance-label">Amount to Pay</span>
+              <span class="balance-value negative-position">
+                {{ getAmountToPay(wallet)! | currency:'PHP':'₱':'1.2-2' }}
+              </span>
+            </div>
+
+            <span
+              class="settled-value neutral-position"
+              *ngIf="isWalletSettled(wallet)">
+              Settled
+            </span>
+
+          </div>
+
+          <!-- FOOTER -->
+          <div class="card-footer">
+            <div class="footer-info">
+              <span>{{ wallet.memberCount }} members</span>
+              <span class="footer-divider">•</span>
+              <span>{{ wallet.expenseCount }} expenses</span>
+            </div>
+
+            <button
+              type="button"
+              class="text-button"
+              (click)="openWallet(wallet)">
+              View Wallet
+              <span>→</span>
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </ng-container>
+
+</div>
+
+<!-- WALLET MODAL -->
+<div
+  class="modal-backdrop"
+  *ngIf="modalMode === 'create' || modalMode === 'edit'"
+  (click)="closeModal()">
+
+  <div
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="walletModalTitle"
+    (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <div>
+        <h2 id="walletModalTitle">
+          {{ modalMode === 'edit' ? 'Edit Shared Wallet' : 'Create Shared Wallet' }}
+        </h2>
+
+        <p>
+          {{
+            modalMode === 'edit'
+              ? 'Update wallet name and budget. Members cannot be changed.'
+              : 'Create a wallet to manage shared expenses.'
+          }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        (click)="closeModal()"
+        [disabled]="saving"
+        aria-label="Close form">
+        ×
+      </button>
+    </div>
+
+    <form [formGroup]="walletForm" (ngSubmit)="submitWallet()">
+
+      <!-- WALLET NAME -->
+      <div class="form-group">
+        <label for="walletName">Wallet Name</label>
+
+        <input
+          id="walletName"
+          type="text"
+          formControlName="walletName"
+          placeholder="e.g. Household Expenses"
+          maxlength="150" />
+
+        <div
+          class="validation-message"
+          *ngIf="walletForm.controls.walletName.touched &&
+                 walletForm.controls.walletName.invalid">
+
+          <span
+            *ngIf="walletForm.controls.walletName.hasError('required') ||
+                   walletForm.controls.walletName.hasError('whitespace')">
+            Wallet name is required.
+          </span>
+
+          <span
+            *ngIf="walletForm.controls.walletName.hasError('maxlength')">
+            Wallet name cannot exceed 150 characters.
+          </span>
+        </div>
+      </div>
+
+      <!-- BUDGET -->
+      <div class="form-group">
+        <label for="sharedBudget">
+          Budget
+          <span class="optional-label">Optional</span>
+        </label>
+
+        <div class="budget-input">
+          <span class="currency-symbol">₱</span>
+
+          <input
+            id="sharedBudget"
+            type="number"
+            formControlName="budget"
+            min="0"
+            step="0.01"
+            placeholder="0.00" />
+        </div>
+
+        <div
+          class="validation-message"
+          *ngIf="walletForm.controls.budget.touched &&
+                 walletForm.controls.budget.invalid">
+          Budget cannot be negative.
+        </div>
+      </div>
+
+      <!-- MEMBERS -->
+      <div class="form-group member-selection-group">
+
+        <div class="members-header">
+          <label>Members</label>
+
+          <span class="selected-count">
+            {{ selectedMemberIds.length }} selected
+          </span>
+        </div>
+
+        <p class="field-description" *ngIf="modalMode === 'create'">
+          Select the additional users who will have access to manage
+          this wallet. You will automatically be included as a member.
+        </p>
+
+        <p class="field-description" *ngIf="modalMode === 'edit'">
+          Current members of this wallet. Membership cannot be changed here.
+        </p>
+
+        <!-- LOADING -->
+        <div class="loading-message" *ngIf="loadingUsers">
+          <div class="small-spinner"></div>
+          Loading users...
+        </div>
+
+        <!-- ERROR -->
+        <div class="error-message" *ngIf="userError">
+          {{ userError }}
+
+          <button
+            type="button"
+            class="retry-button"
+            (click)="retryLoadUsers()"
+            [disabled]="saving">
+            Retry
+          </button>
+        </div>
+
+        <!-- CREATE MEMBER PICKER -->
+        <ng-container
+          *ngIf="modalMode === 'create' && !loadingUsers && !userError">
+
+          <!-- PICKER BUTTON -->
+          <button
+            type="button"
+            class="member-picker-button"
+            (click)="toggleMemberPicker()"
+            [disabled]="saving">
+
+            <span class="member-picker-text">
+              {{ showMemberPicker ? 'Hide Users' : 'Select Members' }}
+            </span>
+
+            <span class="member-picker-summary">
+              {{ selectedMemberIds.length }} selected
+            </span>
+
+            <span class="member-picker-arrow">
+              {{ showMemberPicker ? '▲' : '▼' }}
+            </span>
+
+          </button>
+
+          <!-- PICKER LIST -->
+          <div
+            class="member-picker-panel"
+            *ngIf="showMemberPicker">
+
+            <div
+              class="member-option"
+              *ngFor="let user of users"
+              (click)="toggleMember(user.userId)">
+
+              <input
+                type="checkbox"
+                [checked]="isSelected(user.userId)"
+                (click)="$event.stopPropagation()"
+                (change)="toggleMember(user.userId)"
+                [disabled]="saving" />
+
+              <span class="member-name">
+                {{ user.userName }}
+              </span>
+
+              <span
+                class="member-selected"
+                *ngIf="isSelected(user.userId)">
+                ✓ Selected
+              </span>
+
+            </div>
+
+            <div class="empty-users" *ngIf="users.length === 0">
+              No other registered users available.
+            </div>
+
+          </div>
+
+        </ng-container>
+
+        <!-- EDIT: READ ONLY MEMBERS -->
+        <div
+          class="member-list"
+          *ngIf="modalMode === 'edit' && !loadingUsers && !userError">
+
+          <div
+            class="member-option read-only-member"
+            *ngFor="let userId of selectedMemberIds">
+
+            <span class="member-name">
+              {{ getMemberName(userId) }}
+            </span>
+
+            <span class="member-selected">
+              Member
+            </span>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- SUBMIT ERROR -->
+      <div class="submit-error" *ngIf="modalError">
+        {{ modalError }}
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="form-actions">
+
+        <button
+          type="button"
+          class="cancel-button"
+          (click)="closeModal()"
+          [disabled]="saving">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="submit-button"
+          [disabled]="saving || loadingUsers || walletForm.invalid">
+
+          <span *ngIf="!saving">
+            {{ modalMode === 'edit' ? 'Save Changes' : 'Create Wallet' }}
+          </span>
+
+          <span *ngIf="saving">
+            {{ modalMode === 'edit' ? 'Saving...' : 'Creating...' }}
+          </span>
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+</div>
+
+<!-- PERSONAL BUDGET MODAL -->
+<div
+  class="modal-backdrop"
+  *ngIf="modalMode === 'personal-budget'"
+  (click)="closeModal()">
+
+  <div
+    class="modal-container personal-budget-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="personalBudgetTitle"
+    (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <div>
+        <h2 id="personalBudgetTitle">Edit Personal Budget</h2>
+        <p>Update your personal wallet budget.</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        (click)="closeModal()"
+        [disabled]="saving"
+        aria-label="Close form">
+        ×
+      </button>
+    </div>
+
+    <form
+      [formGroup]="personalBudgetForm"
+      (ngSubmit)="savePersonalBudget()">
+
+      <div class="form-group">
+        <label for="personalBudget">
+          Budget
+          <span class="optional-label">Optional</span>
+        </label>
+
+        <div class="budget-input">
+          <span class="currency-symbol">₱</span>
+
+          <input
+            id="personalBudget"
+            type="number"
+            formControlName="budget"
+            min="0"
+            step="0.01"
+            placeholder="0.00" />
+        </div>
+
+        <div
+          class="validation-message"
+          *ngIf="personalBudgetForm.controls.budget.touched &&
+                 personalBudgetForm.controls.budget.invalid">
+          Budget cannot be negative.
+        </div>
+      </div>
+
+      <div class="submit-error" *ngIf="modalError">
+        {{ modalError }}
+      </div>
+
+      <div class="form-actions">
+
+        <button
+          type="button"
+          class="cancel-button"
+          (click)="closeModal()"
+          [disabled]="saving">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="submit-button"
+          [disabled]="saving || personalBudgetForm.invalid">
+
+          <span *ngIf="!saving">Save Budget</span>
+          <span *ngIf="saving">Saving...</span>
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+</div>

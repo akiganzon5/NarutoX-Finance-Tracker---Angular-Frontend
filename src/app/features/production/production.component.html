@@ -1,0 +1,455 @@
+
+<div class="page-container">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="eyebrow">INVENTORY MANAGEMENT</div>
+      <h1>Production</h1>
+      <p class="subtitle">
+        Manage finished-product production and ingredient consumption.
+      </p>
+    </div>
+
+    <button class="primary-button" type="button" (click)="createProduction()">
+      <mat-icon>add</mat-icon>
+      <span>Create Production</span>
+    </button>
+  </div>
+
+  <!-- Main Navigation -->
+  <nav class="page-tabs">
+    <button type="button" (click)="goToInventory()">
+      Inventory
+    </button>
+
+    <button type="button" (click)="goToReleases()">
+      Releases
+    </button>
+
+    <button type="button" class="active-tab">
+      Production
+    </button>
+
+    <button type="button" (click)="goToPurchaseReceipts()">
+      Purchase Receipts
+    </button>
+  </nav>
+
+  <!-- Production Overview -->
+  <section class="overview-section">
+    <div class="overview-heading">
+      <div>
+        <h2>Production Overview</h2>
+        <p>{{ dateRangeLabel }} · Based on the selected filters</p>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+
+      <!-- Total Production Cost -->
+      <div class="summary-card">
+        <div class="summary-icon cost-icon">
+          <mat-icon>payments</mat-icon>
+        </div>
+
+        <div>
+          <span>Total Production Cost</span>
+          <strong>{{ formatAmount(totalProductionCost) }}</strong>
+          <small>Includes Draft estimates and Confirmed costs</small>
+        </div>
+      </div>
+
+      <!-- Total Productions -->
+      <div class="summary-card">
+        <div class="summary-icon">
+          <mat-icon>factory</mat-icon>
+        </div>
+
+        <div>
+          <span>Total Productions</span>
+          <strong>{{ totalProductions }}</strong>
+          <small>Matching records</small>
+        </div>
+      </div>
+
+      <!-- Draft Productions -->
+      <div class="summary-card">
+        <div class="summary-icon draft-icon">
+          <mat-icon>edit_note</mat-icon>
+        </div>
+
+        <div>
+          <span>Draft Productions</span>
+          <strong>{{ draftProductions }}</strong>
+          <small>Not yet confirmed</small>
+        </div>
+      </div>
+
+      <!-- Confirmed Productions -->
+      <div class="summary-card">
+        <div class="summary-icon confirmed-icon">
+          <mat-icon>verified</mat-icon>
+        </div>
+
+        <div>
+          <span>Confirmed Productions</span>
+          <strong>{{ confirmedProductions }}</strong>
+          <small>Inventory updated</small>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Production Records -->
+  <section class="records-section">
+
+    <!-- Records Heading -->
+    <div class="records-heading">
+      <div>
+        <h2>Production Records</h2>
+        <p>{{ filteredProductions.length }} record(s)</p>
+      </div>
+    </div>
+
+    <!-- Filters Toolbar -->
+    <div class="toolbar">
+
+      <!-- Date Filter -->
+      <div class="filter-control date-filter">
+        <label for="dateFilter">Date Range</label>
+
+        <select
+          id="dateFilter"
+          [(ngModel)]="datePreset"
+          (ngModelChange)="setDatePreset($event)">
+
+          <option value="THIS_MONTH">This Month</option>
+          <option value="LAST_MONTH">Last Month</option>
+          <option value="CUSTOM">Custom Range</option>
+          <option value="ALL_TIME">All Time</option>
+        </select>
+      </div>
+
+      <!-- Custom From Date -->
+      <div
+        class="filter-control custom-date"
+        *ngIf="datePreset === 'CUSTOM'">
+
+        <label for="dateFrom">From</label>
+
+        <input
+          id="dateFrom"
+          type="date"
+          [(ngModel)]="dateFrom"
+          [max]="dateTo || null"
+          (ngModelChange)="onFilterChange()">
+      </div>
+
+      <!-- Custom To Date -->
+      <div
+        class="filter-control custom-date"
+        *ngIf="datePreset === 'CUSTOM'">
+
+        <label for="dateTo">To</label>
+
+        <input
+          id="dateTo"
+          type="date"
+          [(ngModel)]="dateTo"
+          [min]="dateFrom || null"
+          (ngModelChange)="onFilterChange()">
+      </div>
+
+      <!-- Status Filter -->
+      <div class="filter-control">
+        <label for="statusFilter">Status</label>
+
+        <select
+          id="statusFilter"
+          [(ngModel)]="statusFilter"
+          (ngModelChange)="onFilterChange()">
+
+          <option value="ALL">All Statuses</option>
+          <option value="DRAFT">Draft</option>
+          <option value="CONFIRMED">Confirmed</option>
+        </select>
+      </div>
+
+      <!-- Finished Product Filter -->
+      <div class="filter-control product-filter">
+        <label for="productFilter">Finished Product</label>
+
+        <select
+          id="productFilter"
+          [(ngModel)]="productFilter"
+          (ngModelChange)="onFilterChange()">
+
+          <option value="ALL">All Products</option>
+
+          <option
+            *ngFor="let product of productOptions"
+            [value]="product.productId">
+            {{ product.productName }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Clear Filters -->
+      <button
+        class="clear-filters-button"
+        type="button"
+        (click)="clearFilters()">
+
+        <mat-icon>filter_alt_off</mat-icon>
+        Clear Filters
+      </button>
+
+      <!-- Refresh -->
+      <button
+        class="refresh-button"
+        type="button"
+        (click)="loadProductions()"
+        title="Refresh">
+
+        <mat-icon>refresh</mat-icon>
+      </button>
+
+    </div>
+
+    <!-- Error -->
+    <div class="error-message" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" *ngIf="isLoading">
+      <mat-icon class="spin">refresh</mat-icon>
+      <span>Loading production records...</span>
+    </div>
+
+    <ng-container *ngIf="!isLoading">
+
+      <!-- Desktop Table -->
+      <div
+        class="table-container"
+        *ngIf="!errorMessage && filteredProductions.length > 0">
+
+        <table>
+          <thead>
+            <tr>
+              <th>Finished Product</th>
+              <th>Date</th>
+              <th class="number-column">Quantity</th>
+              <th class="number-column">Total Cost</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr
+              *ngFor="let production of paginatedProductions"
+              (click)="openProduction(production.productionId)">
+
+              <td>
+                <div class="product-cell">
+                  <strong>{{ production.finishedProductName }}</strong>
+                  <span>{{ production.productionCode }}</span>
+                </div>
+              </td>
+
+              <td>
+                {{ production.productionDate | date:'MMM d, y' }}
+              </td>
+
+              <td class="number-column">
+                {{ production.outputQuantity | number:'1.0-3' }}
+                {{ production.outputUomAbbreviation }}
+              </td>
+
+              <td class="number-column cost-cell">
+                {{ formatAmount(production.totalProductionCost) }}
+
+                <small *ngIf="production.status === 'DRAFT'">
+                  Estimated
+                </small>
+
+                <small
+                  *ngIf="production.hasInsufficientStock"
+                  class="shortage-text">
+                  Incomplete estimate
+                </small>
+              </td>
+
+              <td>
+                <span
+                  class="status-badge"
+                  [class.draft-status]="production.status === 'DRAFT'"
+                  [class.confirmed-status]="production.status === 'CONFIRMED'">
+                  {{ production.status }}
+                </span>
+              </td>
+
+              <td class="action-cell">
+                <mat-icon>chevron_right</mat-icon>
+              </td>
+
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Cards -->
+      <div
+        class="mobile-list"
+        *ngIf="!errorMessage && filteredProductions.length > 0">
+
+        <div
+          class="production-card"
+          *ngFor="let production of paginatedProductions"
+          (click)="openProduction(production.productionId)">
+
+          <div class="card-top">
+            <div class="product-cell">
+              <strong>{{ production.finishedProductName }}</strong>
+              <span>{{ production.productionCode }}</span>
+            </div>
+
+            <span
+              class="status-badge"
+              [class.draft-status]="production.status === 'DRAFT'"
+              [class.confirmed-status]="production.status === 'CONFIRMED'">
+              {{ production.status }}
+            </span>
+          </div>
+
+          <div class="production-card-date">
+            {{ production.productionDate | date:'MMM d, y' }}
+          </div>
+
+          <div class="mobile-entry-details">
+
+            <div>
+              <span>Quantity</span>
+              <strong>
+                {{ production.outputQuantity | number:'1.0-3' }}
+                {{ production.outputUomAbbreviation }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Total Cost</span>
+              <strong>
+                {{ formatAmount(production.totalProductionCost) }}
+              </strong>
+
+              <small *ngIf="production.status === 'DRAFT'">
+                Estimated
+              </small>
+            </div>
+
+          </div>
+
+          <div
+            class="shortage-notice"
+            *ngIf="production.hasInsufficientStock">
+
+            <mat-icon>warning</mat-icon>
+            Incomplete estimate — insufficient ingredient stock
+          </div>
+
+          <div class="card-bottom">
+            <span>View Production Details</span>
+            <mat-icon>chevron_right</mat-icon>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div
+        class="empty-state"
+        *ngIf="!errorMessage && filteredProductions.length === 0">
+
+        <mat-icon>factory</mat-icon>
+
+        <h3>No Production Records Found</h3>
+
+        <p *ngIf="productions.length === 0">
+          Production transactions will appear here after they are saved.
+        </p>
+
+        <p *ngIf="productions.length > 0">
+          Try changing your selected filters.
+        </p>
+
+        <button
+          *ngIf="productions.length === 0"
+          class="primary-button"
+          type="button"
+          (click)="createProduction()">
+
+          <mat-icon>add</mat-icon>
+          Create Production
+        </button>
+      </div>
+
+      <!-- Pagination -->
+      <div
+        class="pagination-container"
+        *ngIf="!errorMessage && filteredProductions.length > 0">
+
+        <div class="pagination-info">
+          Showing
+          <strong>{{ firstRecordNumber }}–{{ lastRecordNumber }}</strong>
+          of
+          <strong>{{ filteredProductions.length }}</strong>
+          records
+        </div>
+
+        <div class="pagination-controls">
+
+          <label for="pageSize">Rows</label>
+
+          <select
+            id="pageSize"
+            [(ngModel)]="pageSize"
+            (ngModelChange)="onPageSizeChange()">
+
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+          </select>
+
+          <button
+            type="button"
+            class="pagination-button"
+            (click)="previousPage()"
+            [disabled]="currentPage === 1"
+            title="Previous page">
+
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+
+          <span class="page-number">
+            Page {{ currentPage }} of {{ totalPages }}
+          </span>
+
+          <button
+            type="button"
+            class="pagination-button"
+            (click)="nextPage()"
+            [disabled]="currentPage >= totalPages"
+            title="Next page">
+
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+
+        </div>
+      </div>
+
+    </ng-container>
+  </section>
+</div>

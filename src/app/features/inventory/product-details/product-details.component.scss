@@ -1,0 +1,1065 @@
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.product-details-page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+  color: #172033;
+}
+
+/* BACK NAVIGATION */
+
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  &:hover {
+    color: #2563eb;
+  }
+}
+
+/* PRODUCT HEADER */
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 22px;
+}
+
+.product-heading {
+  min-width: 0;
+
+  h1 {
+    margin: 5px 0 8px;
+    color: #172033;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+}
+
+.product-code {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.product-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.raw {
+    color: #0369a1;
+    background: #e0f2fe;
+  }
+
+  &.finished {
+    color: #7c3aed;
+    background: #ede9fe;
+  }
+
+  &.active {
+    color: #15803d;
+    background: #dcfce7;
+  }
+
+  &.archived {
+    color: #64748b;
+    background: #e2e8f0;
+  }
+}
+
+.product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #dbe2ea;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  mat-icon {
+    width: 17px;
+    height: 17px;
+    font-size: 17px;
+  }
+
+  &:hover {
+    border-color: #bfdbfe;
+    background: #f8fafc;
+  }
+}
+
+/* STOCK OVERVIEW */
+
+.stock-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.stock-card {
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+
+  .stock-label {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 500;
+  }
+}
+
+.current-stock-card {
+  .stock-value {
+    margin-top: 8px;
+    color: #172033;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .stock-unit {
+    margin-left: 5px;
+    color: #64748b;
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+.stock-status-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  .stock-status-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 10px;
+    font-size: 17px;
+    font-weight: 700;
+
+    &.in-stock {
+      color: #15803d;
+    }
+
+    &.low-stock,
+    &.out-of-stock {
+      color: #dc2626;
+    }
+  }
+}
+
+.status-indicator {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* GENERAL CONTENT SECTIONS */
+
+.content-section {
+  margin-bottom: 18px;
+  padding: 22px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+
+  h2 {
+    margin: 0;
+    color: #172033;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 5px 0 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+.section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  mat-icon {
+    width: 19px;
+    height: 19px;
+    font-size: 19px;
+  }
+
+  &:hover {
+    color: #2563eb;
+  }
+}
+
+/* PRODUCT INFORMATION */
+
+.information-content {
+  display: grid;
+  gap: 22px;
+}
+
+.information-group {
+  h3 {
+    margin: 0 0 14px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 700;
+  }
+}
+
+.information-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 20px;
+}
+
+.information-item {
+  min-width: 0;
+
+  .information-label {
+    display: block;
+    margin-bottom: 6px;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  .information-value {
+    display: block;
+    color: #172033;
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* HISTORY TABS */
+
+.history-tabs {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.history-tab {
+  position: relative;
+  padding: 10px 2px 12px;
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &.selected {
+    color: #2563eb;
+
+    &::after {
+      position: absolute;
+      right: 0;
+      bottom: -1px;
+      left: 0;
+      height: 2px;
+      background: #2563eb;
+      content: '';
+    }
+  }
+
+  &:hover {
+    color: #2563eb;
+  }
+}
+
+/* FILTER TOOLBARS */
+
+.filter-toolbar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 150px;
+
+  label {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  select,
+  input {
+    width: 100%;
+    min-height: 37px;
+    padding: 0 10px;
+    border: 1px solid #dbe2ea;
+    border-radius: 7px;
+    outline: none;
+    background: #fff;
+    color: #334155;
+    font: inherit;
+    font-size: 12px;
+
+    &:focus {
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+    }
+  }
+}
+
+.results-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 12px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+/* HISTORY DESKTOP TABLE */
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+
+  th {
+    padding: 12px 14px;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  td {
+    padding: 13px 14px;
+    border-top: 1px solid #f1f5f9;
+    color: #334155;
+    font-size: 12px;
+  }
+
+  tbody tr:hover {
+    background: #fafbfc;
+  }
+
+  .reference-cell {
+    color: #2563eb;
+    font-weight: 600;
+  }
+
+  .cost-cell {
+    font-weight: 600;
+  }
+}
+
+.quantity-in {
+  color: #15803d !important;
+  font-weight: 700;
+}
+
+.quantity-out {
+  color: #dc2626 !important;
+  font-weight: 700;
+}
+
+/* MOBILE HISTORY CARDS */
+
+.mobile-history-list {
+  display: none;
+}
+
+.history-card {
+  padding: 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.history-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+
+  > span {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: right;
+  }
+}
+
+.history-card-heading {
+  min-width: 0;
+}
+
+.history-reference {
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.history-type {
+  margin-top: 4px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.history-date {
+  margin-top: 4px;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.history-card-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.history-detail-label,
+.history-detail-value {
+  display: block;
+}
+
+.history-detail-label {
+  margin-bottom: 5px;
+  color: #64748b;
+  font-size: 10px;
+}
+
+.history-detail-value {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* PAGINATION */
+
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.pagination-info {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.page-size-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 11px;
+
+  select {
+    min-height: 31px;
+    padding: 0 7px;
+    border: 1px solid #dbe2ea;
+    border-radius: 6px;
+    background: #fff;
+    color: #334155;
+    font: inherit;
+    font-size: 11px;
+  }
+}
+
+.pagination-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid #dbe2ea;
+  border-radius: 6px;
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: #93c5fd;
+    background: #eff6ff;
+    color: #2563eb;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.page-indicator {
+  min-width: 38px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* INVENTORY LOT SUMMARY */
+
+.lot-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.lot-summary-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #475569;
+  font-size: 11px;
+
+  strong {
+    color: #172033;
+    font-size: 12px;
+  }
+}
+
+.summary-indicator {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+}
+
+.available-indicator {
+  background: #16a34a;
+}
+
+.consumed-indicator {
+  background: #94a3b8;
+}
+
+.lot-summary-total {
+  margin-left: auto;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* UNIFIED LOT FILTERS */
+
+.lot-filter-toolbar {
+  margin: 4px 0 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.lot-filter-toolbar .filter-field {
+  min-width: 140px;
+}
+
+/* UNIFIED LOT CARDS */
+
+.lot-list {
+  display: grid;
+  gap: 10px;
+}
+
+.lot-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.lot-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.lot-reference {
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.lot-source {
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.lot-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+
+  .status-indicator {
+    width: 7px;
+    height: 7px;
+    flex-basis: 7px;
+  }
+}
+
+.available-status {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.consumed-status {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.lot-quantity-highlight {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+}
+
+.lot-label {
+  display: block;
+  margin-bottom: 5px;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.remaining-quantity {
+  color: #15803d;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.2;
+
+  span {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  &.consumed-quantity {
+    color: #64748b;
+  }
+}
+
+.original-quantity {
+  text-align: right;
+
+  strong {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+.lot-details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.lot-field {
+  min-width: 0;
+
+  .lot-value {
+    display: block;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* EMPTY / LOADING / ERROR */
+
+.empty-state,
+.loading-state,
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 36px 20px;
+  color: #64748b;
+  text-align: center;
+  font-size: 12px;
+
+  mat-icon {
+    width: 28px;
+    height: 28px;
+    color: #94a3b8;
+    font-size: 28px;
+  }
+
+  strong {
+    color: #334155;
+    font-size: 13px;
+  }
+}
+
+.compact-empty {
+  padding: 24px 16px;
+}
+
+.error-state {
+  color: #b91c1c;
+
+  mat-icon {
+    color: #dc2626;
+  }
+
+  .action-button {
+    margin-top: 8px;
+  }
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1000px) {
+  .information-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lot-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .product-details-page {
+    padding: 18px 14px;
+  }
+
+  .page-header {
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .product-heading h1 {
+    font-size: 23px;
+  }
+
+  .product-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .action-button {
+    min-height: 38px;
+  }
+
+  .stock-overview {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .stock-card {
+    padding: 15px;
+  }
+
+  .current-stock-card .stock-value {
+    font-size: 24px;
+  }
+
+  .stock-status-card .stock-status-value {
+    font-size: 14px;
+  }
+
+  .content-section {
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+  }
+
+  .information-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+
+  .filter-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .filter-field {
+    min-width: 0;
+  }
+
+  .table-wrapper {
+    display: none;
+  }
+
+  .mobile-history-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .history-tabs {
+    gap: 20px;
+    overflow-x: auto;
+  }
+
+  .history-tab {
+    font-size: 12px;
+  }
+
+  .pagination-container {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 11px;
+  }
+
+  .pagination-controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .pagination-button {
+    padding: 0 7px;
+  }
+
+  .lot-summary {
+    gap: 12px;
+  }
+
+  .lot-summary-total {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .lot-filter-toolbar {
+    padding: 10px;
+  }
+
+  .lot-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .product-details-page {
+    padding: 14px 11px;
+  }
+
+  .product-heading h1 {
+    font-size: 21px;
+  }
+
+  .stock-overview {
+    gap: 8px;
+  }
+
+  .stock-card {
+    padding: 12px;
+  }
+
+  .current-stock-card .stock-value {
+    font-size: 21px;
+  }
+
+  .stock-status-card .stock-status-value {
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .content-section {
+    padding: 13px;
+  }
+
+  .information-grid {
+    gap: 14px 10px;
+  }
+
+  .information-item .information-value {
+    font-size: 12px;
+  }
+
+  .filter-toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .filter-field select,
+  .filter-field input {
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .lot-card {
+    padding: 13px;
+  }
+
+  .lot-quantity-highlight {
+    gap: 8px;
+  }
+
+  .remaining-quantity {
+    font-size: 20px;
+  }
+
+  .lot-details-grid {
+    gap: 12px 8px;
+  }
+
+  .pagination-controls {
+    flex-wrap: wrap;
+  }
+
+  .pagination-button {
+    font-size: 10px;
+  }
+}

@@ -1,0 +1,453 @@
+
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <button class="back-button" type="button" (click)="cancel()">
+        <mat-icon>arrow_back</mat-icon>
+        {{ isEditMode ? 'Production Details' : 'Production' }}
+      </button>
+
+      <div class="eyebrow">INVENTORY MANAGEMENT</div>
+      <h1>{{ isEditMode ? 'Edit Production Draft' : 'Create Production' }}</h1>
+      <p class="subtitle">
+        {{ isEditMode
+          ? 'Update the production information and raw materials consumed.'
+          : 'Record finished output and the raw materials consumed.' }}
+      </p>
+    </div>
+  </div>
+
+  <div class="error-banner" *ngIf="errorMessage">
+    <mat-icon>error_outline</mat-icon>
+    {{ errorMessage }}
+  </div>
+
+  <div class="success-banner" *ngIf="successMessage">
+    <mat-icon>check_circle</mat-icon>
+    {{ successMessage }}
+  </div>
+
+  <div
+    *ngIf="isLoadingProducts || isLoadingProduction"
+    class="loading-state"
+  >
+    <mat-icon class="spin">refresh</mat-icon>
+    {{ isLoadingProduction ? 'Loading Production Draft...' : 'Loading products...' }}
+  </div>
+
+  <div *ngIf="isEditLoadFailed" class="loading-state">
+    <button class="secondary-button" type="button" (click)="cancel()">
+      Back
+    </button>
+  </div>
+
+  <form
+    *ngIf="!isLoadingProducts && !isLoadingProduction && !isEditLoadFailed"
+    [formGroup]="form"
+  >
+    <section class="form-card">
+      <div class="section-heading">
+        <div>
+          <h2>Production Information</h2>
+          <p>Select the finished product and enter its actual output.</p>
+        </div>
+        <mat-icon>inventory_2</mat-icon>
+      </div>
+
+      <div class="production-fields">
+        <div class="field">
+          <label for="productionDate">Production Date <span>*</span></label>
+          <input
+            id="productionDate"
+            type="date"
+            formControlName="productionDate"
+            (change)="clearPreview()"
+          />
+        </div>
+
+        <div class="field">
+          <label for="finishedProduct">Finished Product <span>*</span></label>
+          <select
+            id="finishedProduct"
+            formControlName="finishedProductId"
+            (change)="onFinishedProductSelected()"
+          >
+            <option value="">Select Finished Product</option>
+            <option
+              *ngFor="let product of finishedProducts"
+              [value]="product.productId"
+            >
+              {{ product.productName }}
+            </option>
+          </select>
+
+          <small *ngIf="finishedProducts.length === 0">
+            No active Finished Products registered.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="outputQuantity">Actual Output Quantity <span>*</span></label>
+          <input
+            id="outputQuantity"
+            type="number"
+            formControlName="outputQuantity"
+            min="0.001"
+            step="0.001"
+            placeholder="0.000"
+            (input)="clearPreview()"
+          />
+        </div>
+
+        <div class="field">
+          <label>Output UOM</label>
+          <div class="readonly-field">
+            {{
+              isLoadingProductDetails
+                ? 'Loading...'
+                : (form.get('finishedProductId')?.value &&
+                   productDetails[form.get('finishedProductId')?.value]
+                    ? productDetails[form.get('finishedProductId')?.value].baseUomAbbreviation
+                    : '—')
+            }}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="form-card">
+      <div class="section-heading">
+        <div>
+          <h2>Ingredients</h2>
+          <p>Enter the actual raw materials and quantities used.</p>
+        </div>
+        <span class="item-count">{{ items.length }} ingredient(s)</span>
+      </div>
+
+      <div class="empty-products" *ngIf="rawMaterials.length === 0">
+        No active Raw Materials registered. Create Raw Material products first.
+      </div>
+
+      <div class="ingredient-list" formArrayName="items">
+        <div
+          class="ingredient-row"
+          *ngFor="let item of items.controls; let i = index"
+          [formGroupName]="i"
+        >
+          <div class="ingredient-heading">
+            <strong>Ingredient {{ i + 1 }}</strong>
+
+            <button
+              class="remove-button"
+              type="button"
+              *ngIf="items.length > 1"
+              (click)="removeIngredient(i)"
+            >
+              <mat-icon>delete_outline</mat-icon>
+              Remove
+            </button>
+          </div>
+
+          <div class="ingredient-fields">
+            <div class="field ingredient-product">
+              <label>Raw Material <span>*</span></label>
+
+              <select
+                formControlName="productId"
+                (change)="onIngredientSelected(i)"
+              >
+                <option value="">Select Raw Material</option>
+
+                <option
+                  *ngFor="let product of rawMaterials"
+                  [value]="product.productId"
+                  [disabled]="isIngredientAlreadySelected(product.productId, i)"
+                >
+                  {{ product.productName }} ({{ product.currentStock | number:'1.0-3' }} {{ product.baseUom }} available)
+                </option>
+              </select>
+            </div>
+
+            <div class="field ingredient-quantity">
+              <label>Quantity Used <span>*</span></label>
+
+              <input
+                type="number"
+                formControlName="quantityUsed"
+                min="0.001"
+                step="0.001"
+                placeholder="0.000"
+                (input)="clearPreview()"
+              />
+            </div>
+
+            <div class="field ingredient-uom">
+              <label>UOM</label>
+
+              <div class="readonly-field">
+                {{
+                  item.get('isLoadingProduct')?.value
+                    ? 'Loading...'
+                    : (item.get('uomAbbreviation')?.value || '—')
+                }}
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="ingredient-stock"
+            *ngIf="item.get('productId')?.value"
+          >
+            <div class="stock-information">
+              <mat-icon>inventory_2</mat-icon>
+
+              <span>
+                Available:
+                <strong>
+                  {{ getIngredientAvailableStock(i) | number:'1.0-3' }}
+                  {{ item.get('uomAbbreviation')?.value }}
+                </strong>
+              </span>
+            </div>
+
+            <div
+              class="stock-remaining"
+              [class.stock-insufficient]="isIngredientStockInsufficient(i)"
+            >
+              <ng-container
+                *ngIf="!isIngredientStockInsufficient(i); else insufficient"
+              >
+                <mat-icon>check_circle</mat-icon>
+
+                <span>
+                  Remaining after use:
+                  <strong>
+                    {{ getIngredientRemainingStock(i) | number:'1.0-3' }}
+                    {{ item.get('uomAbbreviation')?.value }}
+                  </strong>
+                </span>
+              </ng-container>
+
+              <ng-template #insufficient>
+                <mat-icon>warning</mat-icon>
+
+                <span>
+                  Insufficient stock. Short by
+                  <strong>
+                    {{ (getIngredientRemainingStock(i)! * -1) | number:'1.0-3' }}
+                    {{ item.get('uomAbbreviation')?.value }}
+                  </strong>
+                </span>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="add-item-button"
+        (click)="addIngredient()"
+        [disabled]="rawMaterials.length === 0"
+      >
+        <mat-icon>add</mat-icon>
+        Add Ingredient
+      </button>
+    </section>
+
+    <section class="form-card">
+      <div class="section-heading">
+        <div>
+          <h2>Production Overhead</h2>
+          <p>Enter the overhead percentage for this production.</p>
+        </div>
+        <mat-icon>percent</mat-icon>
+      </div>
+
+      <div class="overhead-field">
+        <div class="field">
+          <label for="overheadPercentage">Overhead Percentage (%)</label>
+
+          <input
+            id="overheadPercentage"
+            type="number"
+            formControlName="overheadPercentage"
+            min="0"
+            step="0.01"
+            (input)="clearPreview()"
+          />
+        </div>
+
+        <p>
+          Overhead cost is calculated from the total FIFO ingredient cost.
+          Enter 0 if no overhead is applied.
+        </p>
+      </div>
+    </section>
+
+    <div class="info-note">
+      <mat-icon>info_outline</mat-icon>
+      <span>
+        Saving as Draft will not change inventory. You can review the production
+        and confirm it later. FIFO preview is optional and does not reserve stock.
+      </span>
+    </div>
+
+    <div class="form-actions">
+      <button class="secondary-button" type="button" (click)="cancel()">
+        Cancel
+      </button>
+
+      <button
+        class="preview-button"
+        type="button"
+        (click)="previewProduction()"
+        [disabled]="isPreviewing || isSaving || isLoadingProductDetails"
+      >
+        <mat-icon *ngIf="!isPreviewing">visibility</mat-icon>
+        <mat-icon *ngIf="isPreviewing" class="spin">refresh</mat-icon>
+        {{ isPreviewing ? 'Calculating FIFO...' : 'Preview FIFO' }}
+      </button>
+
+      <button
+        class="save-button"
+        type="button"
+        (click)="saveDraft()"
+        [disabled]="isSaving || isPreviewing || isLoadingProductDetails"
+      >
+        <mat-icon *ngIf="!isSaving">save</mat-icon>
+        <mat-icon *ngIf="isSaving" class="spin">refresh</mat-icon>
+        {{
+          isSaving
+            ? (isEditMode ? 'Updating Draft...' : 'Saving Draft...')
+            : (isEditMode ? 'Update Draft' : 'Save as Draft')
+        }}
+      </button>
+    </div>
+  </form>
+
+  <!-- FIFO PREVIEW -->
+  <section class="preview-section" *ngIf="previewResult">
+    <div class="preview-header">
+      <div>
+        <div class="eyebrow">REVIEW BEFORE CONFIRMATION</div>
+        <h2>FIFO Preview</h2>
+        <p>Review the estimated FIFO allocations and production cost.</p>
+      </div>
+
+      <span class="preview-status">
+        <mat-icon>check_circle</mat-icon>
+        Preview Ready
+      </span>
+    </div>
+
+    <div class="preview-product">
+      <div>
+        <span>Finished Product</span>
+        <strong>{{ previewResult.finishedProductName }}</strong>
+        <small>{{ previewResult.finishedProductCode }}</small>
+      </div>
+
+      <div>
+        <span>Actual Output</span>
+        <strong>
+          {{ previewResult.outputQuantity | number:'1.0-3' }}
+          {{ previewResult.outputUomAbbreviation }}
+        </strong>
+      </div>
+    </div>
+
+    <div
+      class="preview-ingredient"
+      *ngFor="let item of previewResult.items"
+    >
+      <div class="preview-ingredient-heading">
+        <div>
+          <strong>{{ item.productName }}</strong>
+          <small>{{ item.productCode }}</small>
+        </div>
+
+        <div class="ingredient-total">
+          <span>Ingredient Cost</span>
+          <strong>{{ formatAmount(item.totalIngredientCost) }}</strong>
+        </div>
+      </div>
+
+      <div class="allocation-heading">FIFO LOT ALLOCATIONS</div>
+
+      <div class="allocation-table-wrapper">
+        <table class="allocation-table">
+          <thead>
+            <tr>
+              <th>Source Reference / Lot</th>
+              <th>Received Date</th>
+              <th class="number-column">Quantity Used</th>
+              <th class="number-column">Unit Cost</th>
+              <th class="number-column">Subtotal</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let allocation of item.allocations">
+              <td>{{ allocation.sourceCode || allocation.lotId }}</td>
+              <td>{{ allocation.receivedDate | date:'mediumDate' }}</td>
+
+              <td class="number-column">
+                {{ allocation.quantityConsumed | number:'1.0-3' }}
+                {{ item.uomAbbreviation }}
+              </td>
+
+              <td class="number-column">
+                {{ formatAmount(allocation.unitCostAtConsumption) }}
+              </td>
+
+              <td class="number-column">
+                {{ formatAmount(allocation.totalCost) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cost-summary">
+      <div>
+        <span>Total Ingredient Cost</span>
+        <strong>{{ formatAmount(previewResult.totalIngredientCost) }}</strong>
+      </div>
+
+      <div>
+        <span>Overhead ({{ previewResult.overheadPercentage }}%)</span>
+        <strong>{{ formatAmount(previewResult.overheadCost) }}</strong>
+      </div>
+
+      <div class="grand-total">
+        <span>Total Production Cost</span>
+        <strong>{{ formatAmount(previewResult.totalProductionCost) }}</strong>
+      </div>
+
+      <div class="unit-cost">
+        <span>Calculated Unit Cost</span>
+        <strong>{{ formatAmount(previewResult.unitCost) }}</strong>
+      </div>
+    </div>
+
+    <div class="info-note">
+      <mat-icon>info_outline</mat-icon>
+      <span>
+        This is only a preview. Inventory is not deducted and stock is not
+        reserved. The backend will recalculate FIFO when the Draft is confirmed.
+      </span>
+    </div>
+
+    <div class="form-actions preview-actions">
+      <button
+        class="secondary-button"
+        type="button"
+        (click)="clearPreview()"
+      >
+        Close Preview
+      </button>
+    </div>
+  </section>
+</div>

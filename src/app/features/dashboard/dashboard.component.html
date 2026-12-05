@@ -1,0 +1,178 @@
+<div class="dashboard-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Dashboard</h1>
+      <p>Here's an overview of your inventory.</p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      (click)="loadDashboard()"
+      [disabled]="isLoading"
+    >
+      <mat-icon>refresh</mat-icon>
+      <span>Refresh</span>
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="isLoading">
+    <mat-icon class="loading-icon">sync</mat-icon>
+    <p>Loading dashboard...</p>
+  </div>
+
+  <!-- Error -->
+  <div class="error-state" *ngIf="!isLoading && errorMessage">
+    <mat-icon>error_outline</mat-icon>
+    <p>{{ errorMessage }}</p>
+    <button type="button" (click)="loadDashboard()">Try Again</button>
+  </div>
+
+  <!-- Dashboard content -->
+  <ng-container *ngIf="!isLoading && summary">
+
+    <!-- Summary cards -->
+    <section class="summary-grid">
+
+      <div class="summary-card">
+        <div class="summary-card-top">
+          <span>Total Products</span>
+          <div class="summary-icon blue">
+            <mat-icon>inventory_2</mat-icon>
+          </div>
+        </div>
+        <div class="summary-value">
+          {{ summary.totalActiveProducts }}
+        </div>
+        <span class="summary-description">Active products</span>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-card-top">
+          <span>Raw Materials</span>
+          <div class="summary-icon orange">
+            <mat-icon>category</mat-icon>
+          </div>
+        </div>
+        <div class="summary-value">
+          {{ summary.totalRawMaterialProducts }}
+        </div>
+        <span class="summary-description">Active raw materials</span>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-card-top">
+          <span>Finished Products</span>
+          <div class="summary-icon green">
+            <mat-icon>inventory</mat-icon>
+          </div>
+        </div>
+        <div class="summary-value">
+          {{ summary.totalFinishedProducts }}
+        </div>
+        <span class="summary-description">Active finished products</span>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-card-top">
+          <span>Out of Stock</span>
+          <div class="summary-icon red">
+            <mat-icon>warning_amber</mat-icon>
+          </div>
+        </div>
+        <div class="summary-value">
+          {{ outOfStockCount }}
+        </div>
+        <span class="summary-description">Finished products with zero stock</span>
+      </div>
+
+    </section>
+
+    <!-- Quick actions -->
+    <section class="dashboard-section">
+      <div class="section-heading">
+        <div>
+          <h2>Quick Actions</h2>
+          <p>Common inventory operations</p>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+
+        <a routerLink="/purchase-receipts" class="action-card">
+          <div class="action-icon blue">
+            <mat-icon>receipt_long</mat-icon>
+          </div>
+          <div>
+            <strong>Purchase Receipts</strong>
+            <span>Record and manage purchases</span>
+          </div>
+          <mat-icon class="action-arrow">chevron_right</mat-icon>
+        </a>
+
+        <a routerLink="/inventory" class="action-card">
+          <div class="action-icon green">
+            <mat-icon>inventory_2</mat-icon>
+          </div>
+          <div>
+            <strong>View Inventory</strong>
+            <span>Browse products and stock</span>
+          </div>
+          <mat-icon class="action-arrow">chevron_right</mat-icon>
+        </a>
+
+      </div>
+    </section>
+
+    <!-- Product overview -->
+    <section class="dashboard-section">
+      <div class="section-heading">
+        <div>
+          <h2>Product Overview</h2>
+          <p>Your active inventory items</p>
+        </div>
+
+        <a routerLink="/inventory" class="view-all-link">
+          View All
+          <mat-icon>arrow_forward</mat-icon>
+        </a>
+      </div>
+
+      <div class="product-list" *ngIf="recentProducts.length > 0">
+
+        <div class="product-row" *ngFor="let product of recentProducts">
+
+          <div class="product-information">
+            <strong>{{ product.productName }}</strong>
+            <span>{{ product.productCode }}</span>
+          </div>
+
+          <span
+            class="category-badge"
+            [class.raw]="product.category === 'RAW'"
+            [class.finished]="product.category === 'FINISHED'"
+          >
+            {{ product.category === 'RAW' ? 'Raw Material' : 'Finished Product' }}
+          </span>
+
+          <div class="product-stock">
+            <strong>{{ product.currentStock | number:'1.0-2' }}</strong>
+            <span>{{ product.baseUom }}</span>
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="empty-state" *ngIf="recentProducts.length === 0">
+        <mat-icon>inventory_2</mat-icon>
+        <p>No active products found.</p>
+      </div>
+
+    </section>
+
+  </ng-container>
+
+</div>

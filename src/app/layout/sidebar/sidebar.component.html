@@ -1,0 +1,78 @@
+
+<aside class="sidebar">
+
+  <!-- BRAND -->
+  <div class="brand">
+    <div class="brand-icon">N</div>
+    <span>Naruto Ganzon</span>
+  </div>
+
+  <!-- NAVIGATION -->
+  <div class="navigation-label">MAIN MENU</div>
+
+  <nav class="navigation">
+
+    <a routerLink="/inventory" routerLinkActive="active">
+      <mat-icon>inventory_2</mat-icon>
+      <span>Inventory</span>
+    </a>
+
+    <a routerLink="/wallet" routerLinkActive="active">
+      <mat-icon>account_balance_wallet</mat-icon>
+      <span>Wallets</span>
+    </a>
+
+  </nav>
+
+  <!-- SIGNED-IN USER -->
+  <div class="sidebar-footer">
+
+    <div class="user-menu-container">
+
+      <button
+        type="button"
+        class="user-profile"
+        (click)="toggleUserMenu()"
+        [attr.aria-expanded]="showUserMenu"
+      >
+        <mat-icon class="user-icon">account_circle</mat-icon>
+
+        <div class="user-info">
+          <strong>{{ username }}</strong>
+          <small>Signed in</small>
+        </div>
+
+        <mat-icon class="dropdown-arrow">
+          {{ showUserMenu ? 'keyboard_arrow_up' : 'keyboard_arrow_down' }}
+        </mat-icon>
+      </button>
+
+      <div class="user-dropdown" *ngIf="showUserMenu">
+
+        <div class="dropdown-user">
+          <mat-icon>account_circle</mat-icon>
+
+          <div>
+            <strong>{{ username }}</strong>
+            <small>Signed in</small>
+          </div>
+        </div>
+
+        <div class="dropdown-divider"></div>
+
+        <button
+          type="button"
+          class="logout-button"
+          (click)="logout()"
+        >
+          <mat-icon>logout</mat-icon>
+          <span>Logout</span>
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</aside>

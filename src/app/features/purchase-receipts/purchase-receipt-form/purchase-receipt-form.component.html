@@ -1,0 +1,205 @@
+
+<div class="page-container">
+  <div class="page-header">
+    <button class="back-button" type="button" (click)="cancel()">
+      <mat-icon>arrow_back</mat-icon>
+      {{ isEditMode ? 'Purchase Receipt Details' : 'Purchase Receipts' }}
+    </button>
+
+    <div>
+      <div class="eyebrow">PURCHASING</div>
+      <h1>{{ isEditMode ? 'Edit Purchase Receipt' : 'Create Purchase Receipt' }}</h1>
+      <p class="subtitle">
+        {{ isEditMode
+          ? 'Update the purchase information and purchased raw materials.'
+          : 'Record the raw materials purchased.' }}
+      </p>
+    </div>
+  </div>
+
+  <div class="error-banner" *ngIf="errorMessage">
+    <mat-icon>error_outline</mat-icon>
+    {{ errorMessage }}
+  </div>
+
+  <div class="loading-products" *ngIf="isLoadingReceipt">
+    <mat-icon class="spin">refresh</mat-icon>
+    Loading Purchase Receipt...
+  </div>
+
+  <form
+    *ngIf="!isLoadingReceipt && !receiptLoadFailed"
+    [formGroup]="form"
+    (ngSubmit)="saveDraft()"
+  >
+    <section class="form-card">
+      <div class="section-heading">
+        <div>
+          <h2>Purchase Information</h2>
+          <p>Enter the purchase date and supplier details.</p>
+        </div>
+        <mat-icon>receipt_long</mat-icon>
+      </div>
+
+      <div class="header-fields">
+        <div class="field">
+          <label for="prDate">Purchase Date <span>*</span></label>
+          <input id="prDate" type="date" formControlName="prDate" />
+          <small *ngIf="form.get('prDate')?.touched && form.get('prDate')?.invalid">
+            Purchase date is required.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="supplierName">Supplier Name</label>
+          <input
+            id="supplierName"
+            type="text"
+            formControlName="supplierName"
+            maxlength="150"
+            placeholder="Enter supplier name (optional)"
+          />
+        </div>
+      </div>
+    </section>
+
+    <section class="form-card items-card">
+      <div class="section-heading">
+        <div>
+          <h2>Purchased Items</h2>
+          <p>Add or update the raw materials included in this receipt.</p>
+        </div>
+        <span class="item-count">{{ items.length }} item(s)</span>
+      </div>
+
+      <div *ngIf="isLoadingProducts" class="loading-products">
+        <mat-icon class="spin">refresh</mat-icon>
+        Loading raw materials...
+      </div>
+
+      <div *ngIf="!isLoadingProducts && rawMaterials.length === 0" class="empty-products">
+        No active raw materials found. Create a Raw Material product first.
+      </div>
+
+      <div class="items-list" formArrayName="items">
+        <div
+          class="item-row"
+          *ngFor="let item of items.controls; let i = index"
+          [formGroupName]="i"
+        >
+          <div class="item-row-heading">
+            <strong>Item {{ i + 1 }}</strong>
+            <button
+              *ngIf="items.length > 1"
+              class="remove-button"
+              type="button"
+              (click)="removeItem(i)"
+            >
+              <mat-icon>delete_outline</mat-icon>
+              Remove
+            </button>
+          </div>
+
+          <div class="item-fields">
+            <div class="field product-field">
+              <label>Raw Material <span>*</span></label>
+              <select
+                formControlName="productId"
+                (change)="onProductSelected(i)"
+              >
+                <option value="">Select raw material</option>
+                <option
+                  *ngFor="let product of rawMaterials"
+                  [value]="product.productId"
+                >
+                  {{ product.productName }}
+                </option>
+              </select>
+            </div>
+
+            <div class="field quantity-field">
+              <label>Quantity <span>*</span></label>
+              <input
+                type="number"
+                formControlName="quantity"
+                min="0.001"
+                step="0.001"
+                placeholder="0.000"
+              />
+            </div>
+
+            <div class="field uom-field">
+              <label>UOM</label>
+              <div class="readonly-field">
+                <span *ngIf="item.get('isLoadingProduct')?.value">Loading...</span>
+                <span *ngIf="!item.get('isLoadingProduct')?.value">
+                  {{ item.get('uomAbbreviation')?.value || '—' }}
+                </span>
+              </div>
+            </div>
+
+            <div class="field price-field">
+              <label>Price per UOM <span>*</span></label>
+              <input
+                type="number"
+                formControlName="pricePerUnit"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+              />
+            </div>
+
+            <div class="field line-total-field">
+              <label>Line Total</label>
+              <div class="line-total">
+                {{ formatAmount(getLineTotal(i)) }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button
+        class="add-item-button"
+        type="button"
+        (click)="addItem()"
+        [disabled]="isLoadingProducts || rawMaterials.length === 0"
+      >
+        <mat-icon>add</mat-icon>
+        Add Another Item
+      </button>
+
+      <div class="total-panel">
+        <span>Purchase Receipt Total</span>
+        <strong>{{ formatAmount(totalAmount) }}</strong>
+      </div>
+    </section>
+
+    <div class="info-note">
+      <mat-icon>info_outline</mat-icon>
+      <span>
+        {{ isEditMode
+          ? 'Saving updates this Draft only. Inventory will remain unchanged until you confirm the receipt.'
+          : 'Saving creates a Draft Purchase Receipt only. Inventory will not increase until you confirm this receipt.' }}
+      </span>
+    </div>
+
+    <div class="form-actions">
+      <button class="cancel-button" type="button" (click)="cancel()">
+        Cancel
+      </button>
+
+      <button
+        class="save-button"
+        type="submit"
+        [disabled]="isSaving || isLoadingProducts"
+      >
+        <mat-icon *ngIf="!isSaving">save</mat-icon>
+        <mat-icon *ngIf="isSaving" class="spin">refresh</mat-icon>
+        {{ isSaving
+          ? 'Saving...'
+          : (isEditMode ? 'Save Changes' : 'Save as Draft') }}
+      </button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,97 @@
+<div class="login-page">
+  <div class="login-container">
+
+    <div class="brand">
+      <div class="brand-logo">N</div>
+      <span>Naruto Ganzon</span>
+    </div>
+
+    <div class="login-card">
+      <div class="login-heading">
+        <h1>Welcome back</h1>
+        <p>Sign in to access the system.</p>
+      </div>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+        <div class="form-field">
+          <label for="username">Username</label>
+
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix>person_outline</mat-icon>
+            <input
+              matInput
+              id="username"
+              type="text"
+              formControlName="username"
+              placeholder="Enter your username"
+              autocomplete="username"
+            />
+
+            <mat-error *ngIf="loginForm.get('username')?.hasError('required')">
+              Username is required.
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <div class="form-field">
+          <label for="password">Password</label>
+
+          <mat-form-field appearance="outline">
+            <mat-icon matPrefix>lock_outline</mat-icon>
+
+            <input
+              matInput
+              id="password"
+              [type]="hidePassword ? 'password' : 'text'"
+              formControlName="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+            />
+
+            <button
+              mat-icon-button
+              matSuffix
+              type="button"
+              (click)="hidePassword = !hidePassword"
+              [attr.aria-label]="hidePassword ? 'Show password' : 'Hide password'"
+            >
+              <mat-icon>
+                {{ hidePassword ? 'visibility_off' : 'visibility' }}
+              </mat-icon>
+            </button>
+
+            <mat-error *ngIf="loginForm.get('password')?.hasError('required')">
+              Password is required.
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <div
+            class="status-message"
+            [class.error]="isError"
+            *ngIf="statusMessage"
+            >
+            {{ statusMessage }}
+        </div>
+
+        <button
+          mat-flat-button
+          color="primary"
+          class="login-button"
+          type="submit"
+          [disabled]="isLoading"
+        >
+          <mat-spinner *ngIf="isLoading" diameter="20"></mat-spinner>
+          <span *ngIf="!isLoading">Sign In</span>
+        </button>
+
+      </form>
+    </div>
+
+    <p class="login-footer">
+      Family Ganzon Finance and Inventory
+    </p>
+
+  </div>
+</div>

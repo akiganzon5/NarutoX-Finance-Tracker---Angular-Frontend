@@ -1,0 +1,175 @@
+
+<div class="wallet-form-container">
+
+  <div class="form-header">
+    <div>
+      <h2>Create Shared Wallet</h2>
+      <p>Create a wallet to manage shared expenses.</p>
+    </div>
+
+    <button
+      type="button"
+      class="close-button"
+      (click)="cancel()"
+      [disabled]="submitting"
+      aria-label="Close form">
+      &times;
+    </button>
+  </div>
+
+  <form [formGroup]="walletForm" (ngSubmit)="submit()">
+
+    <!-- WALLET NAME -->
+    <div class="form-group">
+      <label for="walletName">Wallet Name</label>
+
+      <input
+        id="walletName"
+        type="text"
+        formControlName="walletName"
+        placeholder="e.g. Household Expenses"
+        maxlength="150" />
+
+      <div
+        class="validation-message"
+        *ngIf="walletForm.controls.walletName.touched &&
+               walletForm.controls.walletName.invalid">
+
+        <span *ngIf="walletForm.controls.walletName.hasError('required') ||
+                     walletForm.controls.walletName.hasError('whitespace')">
+          Wallet name is required.
+        </span>
+
+        <span *ngIf="walletForm.controls.walletName.hasError('maxlength')">
+          Wallet name cannot exceed 150 characters.
+        </span>
+
+      </div>
+    </div>
+
+    <!-- BUDGET -->
+    <div class="form-group">
+      <label for="budget">
+        Budget
+        <span class="optional-label">Optional</span>
+      </label>
+
+      <div class="budget-input">
+        <span class="currency-symbol">₱</span>
+
+        <input
+          id="budget"
+          type="number"
+          formControlName="budget"
+          min="0"
+          step="0.01"
+          placeholder="0.00" />
+      </div>
+
+      <div
+        class="validation-message"
+        *ngIf="walletForm.controls.budget.touched &&
+               walletForm.controls.budget.invalid">
+
+        Budget cannot be negative.
+      </div>
+    </div>
+
+    <!-- MEMBERS -->
+    <div class="form-group">
+
+      <div class="members-header">
+        <label>Members</label>
+
+        <span class="selected-count">
+          {{ selectedMemberIds.length }} selected
+        </span>
+      </div>
+
+      <p class="field-description">
+        Select the additional users who will have access to manage
+        this wallet. You will automatically be included as a member.
+      </p>
+
+      <!-- LOADING -->
+      <div class="loading-message" *ngIf="loadingUsers">
+        Loading users...
+      </div>
+
+      <!-- USER ERROR -->
+      <div class="error-message" *ngIf="userError">
+        {{ userError }}
+
+        <button
+          type="button"
+          class="retry-button"
+          (click)="loadUsers()"
+          [disabled]="submitting">
+          Retry
+        </button>
+      </div>
+
+      <!-- USER LIST -->
+      <div
+        class="member-list"
+        *ngIf="!loadingUsers && !userError && users.length > 0">
+
+        <label
+          class="member-option"
+          *ngFor="let user of users">
+
+          <input
+            type="checkbox"
+            [checked]="isSelected(user.userId)"
+            (change)="toggleMember(user.userId)"
+            [disabled]="submitting" />
+
+          <span class="member-name">
+            {{ user.userName }}
+          </span>
+
+        </label>
+
+      </div>
+
+      <!-- EMPTY USERS -->
+      <div
+        class="empty-users"
+        *ngIf="!loadingUsers && !userError && users.length === 0">
+
+        No other registered users available.
+      </div>
+
+    </div>
+
+    <!-- SUBMISSION ERROR -->
+    <div class="submit-error" *ngIf="submitError">
+      {{ submitError }}
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="form-actions">
+
+      <button
+        type="button"
+        class="cancel-button"
+        (click)="cancel()"
+        [disabled]="submitting">
+        Cancel
+      </button>
+
+      <button
+        type="submit"
+        class="submit-button"
+        [disabled]="submitting || walletForm.invalid">
+
+        <span *ngIf="!submitting">Create Wallet</span>
+        <span *ngIf="submitting">Creating...</span>
+
+      </button>
+
+    </div>
+
+  </form>
+
+</div>

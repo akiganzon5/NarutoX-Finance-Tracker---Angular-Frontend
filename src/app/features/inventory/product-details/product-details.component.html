@@ -1,0 +1,746 @@
+
+<div class="product-details-page">
+
+  <!-- MAIN LOADING -->
+  <div *ngIf="isLoading" class="loading-state">
+    Loading product details...
+  </div>
+
+  <!-- MAIN ERROR -->
+  <div *ngIf="!isLoading && errorMessage" class="error-state">
+    <mat-icon>error_outline</mat-icon>
+    <p>{{ errorMessage }}</p>
+
+    <button class="action-button" type="button" (click)="goBack()">
+      <mat-icon>arrow_back</mat-icon>
+      Back to Inventory
+    </button>
+  </div>
+
+  <ng-container *ngIf="!isLoading && product">
+
+    <!-- PRODUCT HEADER -->
+    <button class="back-button" type="button" (click)="goBack()">
+      <mat-icon>arrow_back</mat-icon>
+      Back to Inventory
+    </button>
+
+    <header class="page-header">
+
+      <div class="product-heading">
+        <div class="product-code">{{ product.productCode }}</div>
+
+        <h1>{{ product.productName }}</h1>
+
+        <div class="product-badges">
+          <span
+            class="badge"
+            [class.raw]="isRawMaterial"
+            [class.finished]="isFinishedProduct">
+            {{ isFinishedProduct ? 'Finished Product' : 'Raw Material' }}
+          </span>
+
+          <span
+            class="badge"
+            [class.active]="product.isActive"
+            [class.archived]="!product.isActive">
+            {{ product.isActive ? 'Active' : 'Archived' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="product-actions">
+        <button
+          *ngIf="product.isActive"
+          class="action-button"
+          type="button"
+          (click)="editProduct()">
+          <mat-icon>edit</mat-icon>
+          Edit Product
+        </button>
+      </div>
+
+    </header>
+
+    <!-- STOCK OVERVIEW -->
+    <section class="stock-overview">
+
+      <div class="stock-card current-stock-card">
+        <div class="stock-label">Current Available Stock</div>
+
+        <div class="stock-value">
+          {{ product.currentStock | number:'1.0-3' }}
+
+          <span class="stock-unit">
+            {{ product.baseUomAbbreviation }}
+          </span>
+        </div>
+      </div>
+
+      <div class="stock-card stock-status-card">
+        <div class="stock-label">Stock Condition</div>
+
+        <div class="stock-status-value" [ngClass]="stockStatusClass">
+          <span class="status-indicator"></span>
+          {{ stockStatus }}
+        </div>
+      </div>
+
+    </section>
+
+    <!-- PRODUCT INFORMATION -->
+    <section class="content-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Product Information</h2>
+          <p>Product details and specifications</p>
+        </div>
+
+        <button
+          class="section-toggle"
+          type="button"
+          (click)="toggleProductInformation()">
+
+          {{ showProductInformation ? 'Hide' : 'Show' }}
+
+          <mat-icon>
+            {{ showProductInformation ? 'expand_less' : 'expand_more' }}
+          </mat-icon>
+        </button>
+      </div>
+
+      <div class="information-content" *ngIf="showProductInformation">
+
+        <div class="information-group">
+          <h3>General Information</h3>
+
+          <div class="information-grid">
+
+            <!-- PRODUCT CODE -->
+            <div class="information-item">
+              <span class="information-label">Product Code</span>
+              <span class="information-value">
+                {{ product.productCode }}
+              </span>
+            </div>
+
+            <!-- BASE UNIT -->
+            <div class="information-item">
+              <span class="information-label">Base Unit</span>
+              <span class="information-value">
+                {{ product.baseUomName }}
+                ({{ product.baseUomAbbreviation }})
+              </span>
+            </div>
+
+            <!-- CREATED AT -->
+            <div class="information-item">
+              <span class="information-label">Created At</span>
+              <span class="information-value">
+                {{ product.createdAt | date:'medium' }}
+              </span>
+            </div>
+
+            <!-- CREATED BY -->
+            <div class="information-item">
+              <span class="information-label">Created By</span>
+              <span class="information-value">
+                {{ product.createdBy || '—' }}
+              </span>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TRANSACTION HISTORY -->
+    <section class="content-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Transaction History</h2>
+          <p>Track how this product entered and left inventory</p>
+        </div>
+      </div>
+
+      <!-- HISTORY TABS -->
+      <div class="history-tabs">
+
+        <button
+          class="history-tab"
+          type="button"
+          [class.selected]="selectedTab === 'PRIMARY'"
+          (click)="selectTab('PRIMARY')">
+          {{ primaryTabLabel }}
+        </button>
+
+        <button
+          class="history-tab"
+          type="button"
+          [class.selected]="selectedTab === 'RELEASES'"
+          (click)="selectTab('RELEASES')">
+          {{ secondaryTabLabel }}
+        </button>
+
+      </div>
+
+      <div *ngIf="isHistoryLoading" class="loading-state">
+        Loading transaction history...
+      </div>
+
+      <div *ngIf="!isHistoryLoading && historyErrorMessage" class="error-state">
+        {{ historyErrorMessage }}
+      </div>
+
+      <ng-container *ngIf="!isHistoryLoading && !historyErrorMessage">
+
+        <!-- HISTORY FILTERS -->
+        <div class="filter-toolbar">
+
+          <div class="filter-field">
+            <label>Date Range</label>
+
+            <select
+              [ngModel]="currentHistoryFilter.dateRange"
+              (ngModelChange)="updateHistoryDateRange($event)">
+
+              <option value="THIS_MONTH">This Month</option>
+              <option value="LAST_MONTH">Last Month</option>
+              <option value="CUSTOM">Custom Range</option>
+              <option value="ALL_TIME">All Time</option>
+
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label>Transaction Type</label>
+
+            <select
+              [ngModel]="currentHistoryFilter.transactionType"
+              (ngModelChange)="updateHistoryTransactionType($event)">
+
+              <option
+                *ngFor="let option of historyTransactionTypeOptions"
+                [value]="option.value">
+                {{ option.label }}
+              </option>
+
+            </select>
+          </div>
+
+          <ng-container *ngIf="currentHistoryFilter.dateRange === 'CUSTOM'">
+
+            <div class="filter-field">
+              <label>From Date</label>
+
+              <input
+                type="date"
+                [ngModel]="currentHistoryFilter.customStartDate"
+                (ngModelChange)="updateHistoryCustomStartDate($event)">
+            </div>
+
+            <div class="filter-field">
+              <label>To Date</label>
+
+              <input
+                type="date"
+                [ngModel]="currentHistoryFilter.customEndDate"
+                (ngModelChange)="updateHistoryCustomEndDate($event)">
+            </div>
+
+          </ng-container>
+
+        </div>
+
+        <div class="results-summary">
+          <span>
+            {{ filteredHistory.length }}
+            {{ filteredHistory.length === 1 ? 'transaction' : 'transactions' }}
+          </span>
+
+          <span>Sorted by newest first</span>
+        </div>
+
+        <!-- EMPTY HISTORY -->
+        <div *ngIf="filteredHistory.length === 0" class="empty-state">
+          <mat-icon>receipt_long</mat-icon>
+          <strong>No transactions found</strong>
+          <span>There are no transactions matching the selected filters.</span>
+        </div>
+
+        <ng-container *ngIf="filteredHistory.length > 0">
+
+          <!-- DESKTOP HISTORY TABLE -->
+          <div class="table-wrapper">
+
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Transaction</th>
+                  <th>Reference</th>
+                  <th>Quantity</th>
+                  <th>Unit Cost</th>
+                  <th>Total Cost</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr *ngFor="let item of paginatedHistory">
+
+                  <td>
+                    {{ item.transactionDate | date:'mediumDate' }}
+                  </td>
+
+                  <td>
+                    {{ getTransactionLabel(item) }}
+                  </td>
+
+                  <td class="reference-cell">
+                    {{ item.referenceCode }}
+                  </td>
+
+                  <td [ngClass]="getQuantityClass(item)">
+                    {{ getQuantityLabel(item) }}
+                    {{ product.baseUomAbbreviation }}
+                  </td>
+
+                  <td>
+                    ₱{{ item.unitCost | number:'1.2-2' }}
+                  </td>
+
+                  <td class="cost-cell">
+                    ₱{{ item.totalCost | number:'1.2-2' }}
+                  </td>
+
+                </tr>
+              </tbody>
+            </table>
+
+          </div>
+
+          <!-- MOBILE HISTORY CARDS -->
+          <div class="mobile-history-list">
+
+            <div class="history-card" *ngFor="let item of paginatedHistory">
+
+              <div class="history-card-header">
+
+                <div class="history-card-heading">
+                  <div class="history-reference">
+                    {{ item.referenceCode }}
+                  </div>
+
+                  <div class="history-type">
+                    {{ getTransactionLabel(item) }}
+                  </div>
+
+                  <div class="history-date">
+                    {{ item.transactionDate | date:'mediumDate' }}
+                  </div>
+                </div>
+
+                <span [ngClass]="getQuantityClass(item)">
+                  {{ getQuantityLabel(item) }}
+                  {{ product.baseUomAbbreviation }}
+                </span>
+
+              </div>
+
+              <div class="history-card-details">
+
+                <div>
+                  <span class="history-detail-label">Unit Cost</span>
+                  <span class="history-detail-value">
+                    ₱{{ item.unitCost | number:'1.2-2' }}
+                  </span>
+                </div>
+
+                <div>
+                  <span class="history-detail-label">Total Cost</span>
+                  <span class="history-detail-value">
+                    ₱{{ item.totalCost | number:'1.2-2' }}
+                  </span>
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- HISTORY PAGINATION -->
+          <div class="pagination-container">
+
+            <div class="pagination-info">
+              Showing {{ historyStartRecord }}–{{ historyEndRecord }}
+              of {{ filteredHistory.length }}
+            </div>
+
+            <div class="pagination-controls">
+
+              <label class="page-size-control">
+                <span>Rows</span>
+
+                <select
+                  [ngModel]="currentHistoryFilter.pageSize"
+                  (ngModelChange)="updateHistoryPageSize($event)">
+
+                  <option [ngValue]="10">10</option>
+                  <option [ngValue]="20">20</option>
+                  <option [ngValue]="50">50</option>
+
+                </select>
+              </label>
+
+              <button
+                class="pagination-button"
+                type="button"
+                [disabled]="currentHistoryFilter.page <= 1"
+                (click)="setHistoryPage(currentHistoryFilter.page - 1)">
+                <mat-icon>chevron_left</mat-icon>
+                <span>Previous</span>
+              </button>
+
+              <span class="page-indicator">
+                {{ currentHistoryFilter.page }} / {{ historyTotalPages }}
+              </span>
+
+              <button
+                class="pagination-button"
+                type="button"
+                [disabled]="currentHistoryFilter.page >= historyTotalPages"
+                (click)="setHistoryPage(currentHistoryFilter.page + 1)">
+                <span>Next</span>
+                <mat-icon>chevron_right</mat-icon>
+              </button>
+
+            </div>
+          </div>
+
+        </ng-container>
+
+      </ng-container>
+    </section>
+
+    <!-- INVENTORY LOTS -->
+    <section class="content-section lots-section">
+
+      <div class="section-heading">
+        <div>
+          <h2>Inventory Lots</h2>
+          <p>Individual inventory batches, their source, cost, and remaining quantities</p>
+        </div>
+
+        <button
+          class="section-toggle"
+          type="button"
+          (click)="toggleInventoryLots()">
+
+          {{ showInventoryLots ? 'Hide' : 'Show' }}
+
+          <mat-icon>
+            {{ showInventoryLots ? 'expand_less' : 'expand_more' }}
+          </mat-icon>
+        </button>
+      </div>
+
+      <ng-container *ngIf="showInventoryLots">
+
+        <!-- LOT SUMMARY -->
+        <div class="lot-summary">
+
+          <div class="lot-summary-item">
+            <span class="summary-indicator available-indicator"></span>
+            <span>Available</span>
+            <strong>{{ availableLotsCount }}</strong>
+          </div>
+
+          <div class="lot-summary-item">
+            <span class="summary-indicator consumed-indicator"></span>
+            <span>Fully Consumed</span>
+            <strong>{{ consumedLotsCount }}</strong>
+          </div>
+
+          <div class="lot-summary-total">
+            {{ lots.length }} Total Lots
+          </div>
+
+        </div>
+
+        <!-- LOT LOADING -->
+        <div *ngIf="areLotsLoading" class="loading-state">
+          Loading inventory lots...
+        </div>
+
+        <!-- LOT ERROR -->
+        <div *ngIf="!areLotsLoading && lotsErrorMessage" class="error-state">
+          {{ lotsErrorMessage }}
+        </div>
+
+        <ng-container *ngIf="!areLotsLoading && !lotsErrorMessage">
+
+          <!-- LOT FILTERS -->
+          <div class="filter-toolbar lot-filter-toolbar">
+
+            <div class="filter-field">
+              <label>Received Date</label>
+
+              <select
+                [ngModel]="lotFilter.dateRange"
+                (ngModelChange)="updateLotDateRange($event)">
+
+                <option value="THIS_MONTH">This Month</option>
+                <option value="LAST_MONTH">Last Month</option>
+                <option value="CUSTOM">Custom Range</option>
+                <option value="ALL_TIME">All Time</option>
+
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label>Lot Status</label>
+
+              <select
+                [ngModel]="lotFilter.status"
+                (ngModelChange)="updateLotStatus($event)">
+
+                <option value="ALL">All Statuses</option>
+                <option value="AVAILABLE">Available</option>
+                <option value="CONSUMED">Fully Consumed</option>
+
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label>Source Type</label>
+
+              <select
+                [ngModel]="lotFilter.sourceType"
+                (ngModelChange)="updateLotSourceType($event)">
+
+                <option
+                  *ngFor="let option of lotSourceTypeOptions"
+                  [value]="option.value">
+                  {{ option.label }}
+                </option>
+
+              </select>
+            </div>
+
+            <div class="filter-field">
+              <label>Sort By</label>
+
+              <select
+                [ngModel]="lotFilter.sortOrder"
+                (ngModelChange)="updateLotSortOrder($event)">
+
+                <option value="NEWEST">Newest First</option>
+                <option value="OLDEST">Oldest First</option>
+
+              </select>
+            </div>
+
+            <!-- CUSTOM DATE RANGE -->
+            <ng-container *ngIf="lotFilter.dateRange === 'CUSTOM'">
+
+              <div class="filter-field">
+                <label>From Date</label>
+
+                <input
+                  type="date"
+                  [ngModel]="lotFilter.customStartDate"
+                  (ngModelChange)="updateLotCustomStartDate($event)">
+              </div>
+
+              <div class="filter-field">
+                <label>To Date</label>
+
+                <input
+                  type="date"
+                  [ngModel]="lotFilter.customEndDate"
+                  (ngModelChange)="updateLotCustomEndDate($event)">
+              </div>
+
+            </ng-container>
+
+          </div>
+
+          <!-- RESULTS SUMMARY -->
+          <div class="results-summary">
+            <span>
+              {{ filteredLots.length }}
+              {{ filteredLots.length === 1 ? 'lot' : 'lots' }} found
+            </span>
+
+            <span>
+              {{ lotFilter.sortOrder === 'NEWEST' ? 'Newest first' : 'Oldest first' }}
+            </span>
+          </div>
+
+          <!-- EMPTY STATE -->
+          <div *ngIf="filteredLots.length === 0" class="empty-state">
+            <mat-icon>inventory_2</mat-icon>
+            <strong>No inventory lots found</strong>
+            <span>No lots match the selected filters.</span>
+          </div>
+
+          <!-- UNIFIED LOT LIST -->
+          <ng-container *ngIf="filteredLots.length > 0">
+
+            <div class="lot-list">
+
+              <div class="lot-card" *ngFor="let lot of paginatedLots">
+
+                <!-- LOT HEADER -->
+                <div class="lot-card-header">
+
+                  <div>
+                    <div class="lot-reference">
+                      {{ lot.sourceCode }}
+                    </div>
+
+                    <div class="lot-source">
+                      {{ getSourceTypeLabel(lot.sourceType) }}
+                    </div>
+                  </div>
+
+                  <span
+                    class="lot-status"
+                    [ngClass]="getLotStatusClass(lot)">
+
+                    <span class="status-indicator"></span>
+                    {{ getLotStatus(lot) }}
+
+                  </span>
+
+                </div>
+
+                <!-- QUANTITY SUMMARY -->
+                <div class="lot-quantity-highlight">
+
+                  <div>
+                    <span class="lot-label">Remaining Quantity</span>
+
+                    <div
+                      class="remaining-quantity"
+                      [class.consumed-quantity]="lot.remainingQuantity <= 0">
+
+                      {{ lot.remainingQuantity | number:'1.0-3' }}
+
+                      <span>
+                        {{ product.baseUomAbbreviation }}
+                      </span>
+
+                    </div>
+                  </div>
+
+                  <div class="original-quantity">
+                    <span class="lot-label">Original Quantity</span>
+
+                    <strong>
+                      {{ lot.quantityReceived | number:'1.0-3' }}
+                      {{ product.baseUomAbbreviation }}
+                    </strong>
+                  </div>
+
+                </div>
+
+                <!-- LOT DETAILS -->
+                <div class="lot-details-grid">
+
+                  <div class="lot-field">
+                    <span class="lot-label">Received Date</span>
+
+                    <span class="lot-value">
+                      {{ lot.receivedDate | date:'mediumDate' }}
+                    </span>
+                  </div>
+
+                  <div class="lot-field">
+                    <span class="lot-label">Unit Cost</span>
+
+                    <span class="lot-value">
+                      ₱{{ lot.unitCost | number:'1.2-2' }}
+                    </span>
+                  </div>
+
+                  <div class="lot-field">
+                    <span class="lot-label">Created At</span>
+
+                    <span class="lot-value">
+                      {{ lot.createdAt | date:'medium' }}
+                    </span>
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+            <!-- LOT PAGINATION -->
+            <div class="pagination-container">
+
+              <div class="pagination-info">
+                Showing {{ lotsStartRecord }}–{{ lotsEndRecord }}
+                of {{ filteredLots.length }}
+              </div>
+
+              <div class="pagination-controls">
+
+                <label class="page-size-control">
+                  <span>Lots</span>
+
+                  <select
+                    [ngModel]="lotFilter.pageSize"
+                    (ngModelChange)="updateLotPageSize($event)">
+
+                    <option [ngValue]="5">5</option>
+                    <option [ngValue]="10">10</option>
+                    <option [ngValue]="20">20</option>
+
+                  </select>
+                </label>
+
+                <button
+                  class="pagination-button"
+                  type="button"
+                  [disabled]="lotFilter.page <= 1"
+                  (click)="setLotPage(lotFilter.page - 1)">
+
+                  <mat-icon>chevron_left</mat-icon>
+                  <span>Previous</span>
+
+                </button>
+
+                <span class="page-indicator">
+                  {{ lotFilter.page }} / {{ lotsTotalPages }}
+                </span>
+
+                <button
+                  class="pagination-button"
+                  type="button"
+                  [disabled]="lotFilter.page >= lotsTotalPages"
+                  (click)="setLotPage(lotFilter.page + 1)">
+
+                  <span>Next</span>
+                  <mat-icon>chevron_right</mat-icon>
+
+                </button>
+
+              </div>
+            </div>
+
+          </ng-container>
+
+        </ng-container>
+
+      </ng-container>
+    </section>
+
+  </ng-container>
+</div>

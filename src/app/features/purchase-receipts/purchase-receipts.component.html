@@ -1,0 +1,414 @@
+
+<div class="page-container">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="eyebrow">INVENTORY MANAGEMENT</div>
+      <h1>Purchase Receipts</h1>
+      <p class="subtitle">Record and manage purchased raw materials.</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        class="secondary-button"
+        type="button"
+        (click)="refresh()"
+        [disabled]="isLoading">
+        <mat-icon>refresh</mat-icon>
+        <span>Refresh</span>
+      </button>
+
+      <button
+        class="primary-button"
+        type="button"
+        (click)="createReceipt()">
+        <mat-icon>add</mat-icon>
+        <span>Create PR</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Navigation -->
+  <nav class="page-navigation">
+    <button type="button" (click)="goToInventory()">Inventory</button>
+    <button type="button" (click)="goToReleases()">Releases</button>
+    <button type="button" (click)="goToProduction()">Production</button>
+    <button type="button" class="active">Purchase Receipts</button>
+  </nav>
+
+  <!-- Purchase Receipt Overview -->
+  <section class="overview-section">
+    <div class="overview-heading">
+      <div>
+        <h2>Purchase Receipt Overview</h2>
+        <p>Summary for {{ dateRangeLabel | lowercase }} based on active filters.</p>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+
+      <!-- Total PRs -->
+      <div class="summary-card">
+        <div class="summary-icon total-icon">
+          <mat-icon>receipt_long</mat-icon>
+        </div>
+
+        <div class="summary-content">
+          <span>Total PRs</span>
+          <strong>{{ totalPrCount }}</strong>
+          <small>{{ formatAmount(totalPrAmount) }} total amount</small>
+        </div>
+      </div>
+
+      <!-- Draft -->
+      <div class="summary-card">
+        <div class="summary-icon draft-icon">
+          <mat-icon>edit_note</mat-icon>
+        </div>
+
+        <div class="summary-content">
+          <span>Draft</span>
+          <strong>{{ draftCount }}</strong>
+          <small>{{ formatAmount(draftAmount) }} total amount</small>
+        </div>
+      </div>
+
+      <!-- Confirmed -->
+      <div class="summary-card">
+        <div class="summary-icon confirmed-icon">
+          <mat-icon>check_circle</mat-icon>
+        </div>
+
+        <div class="summary-content">
+          <span>Confirmed</span>
+          <strong>{{ confirmedCount }}</strong>
+          <small>{{ formatAmount(confirmedAmount) }} total amount</small>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Purchase Receipt Records -->
+  <section class="records-section">
+
+    <div class="records-heading">
+      <div>
+        <h2>Purchase Receipt Records</h2>
+        <p>{{ filteredReceipts.length }} record(s)</p>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="toolbar">
+
+      <!-- Date Filter -->
+      <div class="filter-control date-filter">
+        <label for="datePreset">Date Range</label>
+
+        <select
+          id="datePreset"
+          [(ngModel)]="datePreset"
+          (ngModelChange)="onFilterChange()">
+
+          <option value="THIS_MONTH">This Month</option>
+          <option value="LAST_MONTH">Last Month</option>
+          <option value="CUSTOM">Custom Range</option>
+          <option value="ALL_TIME">All Time</option>
+        </select>
+      </div>
+
+      <!-- Custom Dates -->
+      <div class="filter-control custom-date" *ngIf="datePreset === 'CUSTOM'">
+        <label for="startDate">From</label>
+        <input
+          id="startDate"
+          type="date"
+          [(ngModel)]="customStartDate"
+          (ngModelChange)="onFilterChange()">
+      </div>
+
+      <div class="filter-control custom-date" *ngIf="datePreset === 'CUSTOM'">
+        <label for="endDate">To</label>
+        <input
+          id="endDate"
+          type="date"
+          [(ngModel)]="customEndDate"
+          (ngModelChange)="onFilterChange()">
+      </div>
+
+      <!-- Status -->
+      <div class="filter-control status-filter">
+        <label for="receiptStatus">Status</label>
+        <select
+          id="receiptStatus"
+          [(ngModel)]="selectedStatus"
+          (ngModelChange)="onFilterChange()">
+
+          <option value="ALL">All Statuses</option>
+          <option value="DRAFT">Draft</option>
+          <option value="CONFIRMED">Confirmed</option>
+        </select>
+      </div>
+
+      <!-- Supplier -->
+      <div class="filter-control supplier-filter">
+        <label for="receiptSupplier">Supplier</label>
+        <select
+          id="receiptSupplier"
+          [(ngModel)]="selectedSupplier"
+          (ngModelChange)="onFilterChange()">
+
+          <option value="ALL">All Suppliers</option>
+          <option *ngFor="let supplier of supplierOptions" [value]="supplier">
+            {{ supplier }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Search -->
+      <div class="filter-control search-control">
+        <label for="receiptSearch">Search</label>
+
+        <div class="search-box">
+          <mat-icon>search</mat-icon>
+          <input
+            id="receiptSearch"
+            type="text"
+            placeholder="Search PR code or supplier..."
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="onFilterChange()">
+        </div>
+      </div>
+
+      <!-- Clear -->
+      <button
+        class="clear-filters-button"
+        type="button"
+        (click)="clearFilters()">
+
+        <mat-icon>filter_alt_off</mat-icon>
+        Clear Filters
+      </button>
+
+      <!-- Refresh -->
+      <button
+        class="refresh-button"
+        type="button"
+        (click)="refresh()"
+        [disabled]="isLoading"
+        title="Refresh">
+
+        <mat-icon [class.spin]="isLoading">refresh</mat-icon>
+      </button>
+
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-state" *ngIf="isLoading">
+      <mat-icon class="spin">refresh</mat-icon>
+      <span>Loading Purchase Receipts...</span>
+    </div>
+
+    <!-- Error -->
+    <div class="error-state" *ngIf="!isLoading && errorMessage">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ errorMessage }}</span>
+
+      <button type="button" (click)="refresh()">Try again</button>
+    </div>
+
+    <ng-container *ngIf="!isLoading && !errorMessage">
+
+      <!-- Desktop Table -->
+      <div class="table-container" *ngIf="paginatedReceipts.length > 0">
+        <table>
+          <thead>
+            <tr>
+              <th>PR Reference</th>
+              <th>Purchase Date</th>
+              <th>Supplier</th>
+              <th class="amount-column">Total Amount</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr
+              *ngFor="let receipt of paginatedReceipts"
+              (click)="openReceipt(receipt)">
+
+              <td>
+                <div class="pr-reference">
+                  <strong>{{ receipt.prCode }}</strong>
+                </div>
+              </td>
+
+              <td>{{ formatDate(receipt.prDate) }}</td>
+
+              <td>{{ receipt.supplierName || '—' }}</td>
+
+              <td class="amount-column amount">
+                {{ formatAmount(receipt.totalAmount) }}
+              </td>
+
+              <td>
+                <span
+                  class="status-pill"
+                  [ngClass]="getStatusClass(receipt.status)">
+                  {{ receipt.status }}
+                </span>
+              </td>
+
+              <td class="action-cell">
+                <mat-icon>chevron_right</mat-icon>
+              </td>
+
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Cards -->
+      <div
+        class="mobile-receipt-list"
+        *ngIf="paginatedReceipts.length > 0">
+
+        <button
+          class="receipt-mobile-card"
+          type="button"
+          *ngFor="let receipt of paginatedReceipts"
+          (click)="openReceipt(receipt)">
+
+          <div class="mobile-card-top">
+            <div class="mobile-pr-info">
+              <span class="mobile-card-label">PR Reference</span>
+              <strong>{{ receipt.prCode }}</strong>
+            </div>
+
+            <span
+              class="status-pill"
+              [ngClass]="getStatusClass(receipt.status)">
+              {{ receipt.status }}
+            </span>
+          </div>
+
+          <div class="mobile-card-details">
+
+            <div class="mobile-detail">
+              <span>Purchase Date</span>
+              <strong>{{ formatDate(receipt.prDate) }}</strong>
+            </div>
+
+            <div class="mobile-detail">
+              <span>Supplier</span>
+              <strong>{{ receipt.supplierName || '—' }}</strong>
+            </div>
+
+          </div>
+
+          <div class="mobile-card-bottom">
+            <div>
+              <span>Total Amount</span>
+              <strong>{{ formatAmount(receipt.totalAmount) }}</strong>
+            </div>
+
+            <mat-icon>chevron_right</mat-icon>
+          </div>
+
+        </button>
+      </div>
+
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="filteredReceipts.length === 0">
+
+        <div class="empty-icon">
+          <mat-icon>receipt_long</mat-icon>
+        </div>
+
+        <h3>
+          {{ receipts.length === 0
+            ? 'No Purchase Receipts yet'
+            : 'No matching PRs' }}
+        </h3>
+
+        <p>
+          {{
+            receipts.length === 0
+              ? 'Create a Purchase Receipt to record purchased raw materials.'
+              : 'Try changing your date range, supplier, search or status filters.'
+          }}
+        </p>
+
+        <button
+          *ngIf="receipts.length === 0"
+          class="primary-button"
+          type="button"
+          (click)="createReceipt()">
+
+          <mat-icon>add</mat-icon>
+          Create PR
+        </button>
+
+      </div>
+
+      <!-- Pagination -->
+      <div
+        class="pagination-container"
+        *ngIf="filteredReceipts.length > 0">
+
+        <div class="pagination-info">
+          Showing
+          <strong>{{ firstRecordNumber }}–{{ lastRecordNumber }}</strong>
+          of
+          <strong>{{ filteredReceipts.length }}</strong>
+          records
+        </div>
+
+        <div class="pagination-controls">
+
+          <label for="pageSize">Rows</label>
+
+          <select
+            id="pageSize"
+            [(ngModel)]="pageSize"
+            (ngModelChange)="currentPage = 1">
+
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+            <option [ngValue]="100">100</option>
+          </select>
+
+          <button
+            class="pagination-button"
+            type="button"
+            (click)="previousPage()"
+            [disabled]="currentPage === 1"
+            title="Previous page">
+
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+
+          <span class="page-number">
+            Page {{ currentPage }} of {{ totalPages }}
+          </span>
+
+          <button
+            class="pagination-button"
+            type="button"
+            (click)="nextPage()"
+            [disabled]="currentPage >= totalPages"
+            title="Next page">
+
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+
+        </div>
+      </div>
+
+    </ng-container>
+
+  </section>
+</div>

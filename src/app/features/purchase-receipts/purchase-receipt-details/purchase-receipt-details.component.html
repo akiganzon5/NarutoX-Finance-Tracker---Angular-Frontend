@@ -1,0 +1,234 @@
+
+<div class="page-container">
+  <div class="loading-state" *ngIf="isLoading">
+    <mat-icon class="spin">refresh</mat-icon>
+    Loading Purchase Receipt...
+  </div>
+
+  <div class="error-page" *ngIf="!isLoading && errorMessage && !receipt">
+    <mat-icon>error_outline</mat-icon>
+    <h2>Unable to open Purchase Receipt</h2>
+    <p>{{ errorMessage }}</p>
+    <button class="secondary-button" type="button" (click)="backToList()">
+      Back to Purchase Receipts
+    </button>
+  </div>
+
+  <ng-container *ngIf="!isLoading && receipt">
+    <div class="page-header">
+      <div>
+        <button class="back-button" type="button" (click)="backToList()">
+          <mat-icon>arrow_back</mat-icon>
+          Purchase Receipts
+        </button>
+
+        <div class="title-row">
+          <div>
+            <div class="eyebrow">PURCHASE RECEIPT</div>
+            <h1>{{ receipt.prCode }}</h1>
+          </div>
+
+          <span
+            class="status-pill"
+            [class.status-confirmed]="isConfirmed"
+            [class.status-draft]="!isConfirmed"
+          >
+            {{ receipt.status }}
+          </span>
+        </div>
+
+        <p class="subtitle">
+          Purchase Receipt details and inventory record.
+        </p>
+      </div>
+    </div>
+
+    <div class="success-banner" *ngIf="successMessage">
+      <mat-icon>check_circle</mat-icon>
+      {{ successMessage }}
+    </div>
+
+    <div class="error-banner" *ngIf="errorMessage">
+      <mat-icon>error_outline</mat-icon>
+      {{ errorMessage }}
+    </div>
+
+    <div class="confirmed-banner" *ngIf="isConfirmed">
+      <mat-icon>verified</mat-icon>
+      <div>
+        <strong>This Purchase Receipt is confirmed.</strong>
+        <span>Its items have been added to inventory. This record is read-only.</span>
+      </div>
+    </div>
+
+    <div class="draft-banner" *ngIf="!isConfirmed">
+      <mat-icon>info_outline</mat-icon>
+      <div>
+        <strong>This Purchase Receipt is still a Draft.</strong>
+        <span>It has not affected inventory. You can edit or delete it before confirmation.</span>
+      </div>
+    </div>
+
+    <section class="details-card">
+      <div class="section-heading">
+        <h2>Purchase Information</h2>
+        <mat-icon>description</mat-icon>
+      </div>
+
+      <div class="details-grid">
+        <div class="detail-field">
+          <span>PR Reference</span>
+          <strong>{{ receipt.prCode }}</strong>
+        </div>
+
+        <div class="detail-field">
+          <span>Purchase Date</span>
+          <strong>{{ formatDate(receipt.prDate) }}</strong>
+        </div>
+
+        <div class="detail-field">
+          <span>Supplier</span>
+          <strong>{{ receipt.supplierName || '—' }}</strong>
+        </div>
+
+        <div class="detail-field">
+          <span>Created At</span>
+          <strong>{{ formatDateTime(receipt.createdAt) }}</strong>
+        </div>
+
+        <div class="detail-field">
+          <span>Created By</span>
+          <strong>{{ receipt.createdBy || '—' }}</strong>
+        </div>
+
+        <div class="detail-field">
+          <span>Confirmed At</span>
+          <strong>{{ formatDateTime(receipt.confirmedAt) }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="details-card">
+      <div class="section-heading">
+        <div>
+          <h2>Purchased Items</h2>
+          <p>{{ receipt.items.length }} item line(s)</p>
+        </div>
+        <mat-icon>inventory_2</mat-icon>
+      </div>
+
+      <!-- Desktop / Laptop Table -->
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th class="number-column">Quantity</th>
+              <th>UOM</th>
+              <th class="number-column">Price per UOM</th>
+              <th class="number-column">Total</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let item of receipt.items">
+              <td>
+                <strong class="product-name">{{ item.productName }}</strong>
+                <small>{{ item.productCode }}</small>
+              </td>
+              <td class="number-column">
+                {{ item.quantity | number:'1.0-3' }}
+              </td>
+              <td>{{ item.uomAbbreviation }}</td>
+              <td class="number-column">
+                {{ formatAmount(item.pricePerUnit) }}
+              </td>
+              <td class="number-column line-total">
+                {{ formatAmount(item.totalPrice) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Item Cards -->
+      <div class="mobile-item-list">
+        <div class="mobile-item-card" *ngFor="let item of receipt.items">
+          <div class="mobile-item-header">
+            <div>
+              <strong>{{ item.productName }}</strong>
+              <span>{{ item.productCode }}</span>
+            </div>
+            <mat-icon>inventory_2</mat-icon>
+          </div>
+
+          <div class="mobile-item-details">
+            <div>
+              <span>Quantity</span>
+              <strong>
+                {{ item.quantity | number:'1.0-3' }} {{ item.uomAbbreviation }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Price per UOM</span>
+              <strong>{{ formatAmount(item.pricePerUnit) }}</strong>
+            </div>
+          </div>
+
+          <div class="mobile-item-total">
+            <span>Line Total</span>
+            <strong>{{ formatAmount(item.totalPrice) }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="grand-total">
+        <span>Purchase Receipt Total</span>
+        <strong>{{ formatAmount(receipt.totalAmount) }}</strong>
+      </div>
+    </section>
+
+    <!-- Bottom Actions -->
+    <div class="bottom-actions" *ngIf="!isConfirmed">
+      <button
+        class="secondary-button edit-action"
+        type="button"
+        (click)="editDraft()"
+        [disabled]="isDeleting || isConfirming"
+      >
+        <mat-icon>edit</mat-icon>
+        Edit Draft
+      </button>
+
+      <button
+        class="delete-button"
+        type="button"
+        (click)="deleteDraft()"
+        [disabled]="isDeleting || isConfirming"
+      >
+        <mat-icon *ngIf="!isDeleting">delete_outline</mat-icon>
+        <mat-icon *ngIf="isDeleting" class="spin">refresh</mat-icon>
+        {{ isDeleting ? 'Deleting...' : 'Delete Draft' }}
+      </button>
+
+      <button
+        class="confirm-button"
+        type="button"
+        (click)="confirmReceipt()"
+        [disabled]="isConfirming || isDeleting"
+      >
+        <mat-icon *ngIf="!isConfirming">check_circle</mat-icon>
+        <mat-icon *ngIf="isConfirming" class="spin">refresh</mat-icon>
+        {{ isConfirming ? 'Confirming...' : 'Confirm Purchase Receipt' }}
+      </button>
+    </div>
+
+    <div class="bottom-actions confirmed-actions" *ngIf="isConfirmed">
+      <button class="secondary-button" type="button" (click)="backToList()">
+        <mat-icon>arrow_back</mat-icon>
+        Back to Purchase Receipts
+      </button>
+    </div>
+  </ng-container>
+</div>

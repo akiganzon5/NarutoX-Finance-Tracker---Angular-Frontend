@@ -1,0 +1,716 @@
+<div class="page-container">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <button type="button" class="back-button" (click)="goBack()">
+      <span class="back-arrow">←</span>
+      Wallets
+    </button>
+
+    <div class="header-title">
+      <div>
+        <h1>Wallet Details</h1>
+        <p>View wallet activity, expenses and balances.</p>
+      </div>
+
+      <span *ngIf="wallet" class="wallet-type-badge" [ngClass]="wallet.walletType.toLowerCase()">
+        {{ wallet.walletType }}
+      </span>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-state" *ngIf="loading">
+    <div class="loader"></div>
+    <span>Loading wallet details...</span>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-state" *ngIf="!loading && errorMessage && !wallet">
+    <p>{{ errorMessage }}</p>
+
+    <button type="button" class="secondary-button" (click)="goBack()">
+      Back to Wallets
+    </button>
+  </div>
+
+  <!-- WALLET CONTENT -->
+  <ng-container *ngIf="!loading && wallet">
+
+    <!-- MESSAGES -->
+    <div class="message success-message" *ngIf="successMessage">
+      <span>{{ successMessage }}</span>
+      <button type="button" (click)="clearMessages()">×</button>
+    </div>
+
+    <div class="message error-message" *ngIf="errorMessage">
+      <span>{{ errorMessage }}</span>
+      <button type="button" (click)="clearMessages()">×</button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <section class="wallet-overview">
+
+      <div class="overview-header">
+        <div class="wallet-name-section">
+          <span class="overview-label">Wallet</span>
+          <h2>{{ wallet.walletName }}</h2>
+        </div>
+
+        <button type="button" class="reset-wallet-button" *ngIf="canManageWallet" [disabled]="submitting"
+          (click)="resetWallet()">
+          Reset Wallet
+        </button>
+      </div>
+
+      <div class="overview-grid">
+
+        <div class="overview-item">
+          <span>Budget</span>
+          <strong>{{ budgetDisplay }}</strong>
+        </div>
+
+        <div class="overview-item">
+          <span>Total Expenses</span>
+          <strong>{{ totalExpensesDisplay }}</strong>
+        </div>
+
+        <div class="overview-item">
+          <span>Remaining Budget</span>
+          <strong>{{ remainingBudgetDisplay }}</strong>
+        </div>
+
+        <div class="overview-item">
+          <span>Expense Count</span>
+          <strong>{{ wallet.expenseCount }}</strong>
+        </div>
+
+      </div>
+
+      <div class="overview-category-grid">
+        <div class="overview-category-item house-expenses-summary">
+          <span>House Expenses</span>
+          <strong>{{ houseExpensesDisplay }}</strong>
+          <small>All house expenses</small>
+        </div>
+
+        <div class="overview-category-item bank-payments-summary">
+          <span>Bank Payments</span>
+          <strong>{{ bankPaymentsDisplay }}</strong>
+          <small>Debt Payment YEHEY</small>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- SHARED WALLET MEMBERS -->
+    <section class="details-section" *ngIf="isSharedWallet">
+
+      <div class="section-heading">
+        <div>
+          <h2>Members</h2>
+          <p>Wallet members and their current balances.</p>
+        </div>
+      </div>
+
+      <!-- DESKTOP MEMBERS -->
+      <div class="members-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th class="text-right">Amount to Pay</th>
+              <th class="text-right">Amount to Receive</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let member of outstandingBalances; trackBy: trackByMember">
+
+              <td class="member-name">
+                {{ member.userName }}
+              </td>
+
+              <td class="amount-pay text-right">
+                {{ formatCurrency(member.amountToPay) }}
+              </td>
+
+              <td class="amount-receive text-right">
+                {{ formatCurrency(member.amountToReceive) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- MOBILE MEMBERS -->
+      <div class="mobile-members">
+
+        <div class="member-card" *ngFor="let member of outstandingBalances; trackBy: trackByMember">
+
+          <div class="member-card-header">
+            <strong>{{ member.userName }}</strong>
+          </div>
+
+          <div class="member-card-grid">
+
+            <div>
+              <span>Amount to Pay</span>
+              <strong class="amount-pay">
+                {{ formatCurrency(member.amountToPay) }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Amount to Receive</span>
+              <strong class="amount-receive">
+                {{ formatCurrency(member.amountToReceive) }}
+              </strong>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- EXPENSES -->
+    <section class="details-section">
+
+      <div class="section-heading section-heading-actions">
+
+        <div>
+          <h2>Expenses</h2>
+          <p>Recorded wallet expenses.</p>
+        </div>
+
+        <button type="button" class="primary-button" *ngIf="canManageWallet" (click)="openAddExpense()">
+
+          <span class="button-icon">+</span>
+          Add Expense
+        </button>
+
+      </div>
+
+      <!-- DESKTOP EXPENSE TABLE -->
+      <div class="expenses-table" *ngIf="wallet.expenses.length > 0">
+
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Notes</th>
+              <th *ngIf="isSharedWallet">Covered By</th>
+              <th class="text-right">Amount</th>
+              <th *ngIf="canManageWallet" class="actions-column">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let expense of wallet.expenses; trackBy: trackByExpense">
+
+              <td class="date-cell">
+                {{ formatDate(expense.expenseDate) }}
+              </td>
+
+              <td>
+                <span class="category-label">
+                  {{ expense.categoryName }}
+                </span>
+              </td>
+
+              <td class="notes-cell">
+                {{ expense.notes || '—' }}
+              </td>
+
+              <td *ngIf="isSharedWallet">
+                {{ expense.coveredByUserName }}
+              </td>
+
+              <td class="amount-cell text-right">
+                {{ formatCurrency(expense.amount) }}
+              </td>
+
+              <td class="actions-column" *ngIf="canManageWallet">
+                <div class="table-actions">
+
+                  <button type="button" class="icon-button edit-button" title="Edit expense"
+                    (click)="openEditExpense(expense)">
+                    <span>✎</span>
+                  </button>
+
+                  <button type="button" class="icon-button delete-button" title="Delete expense"
+                    (click)="deleteExpense(expense)">
+                    <span>×</span>
+                  </button>
+
+                </div>
+              </td>
+
+            </tr>
+          </tbody>
+        </table>
+
+      </div>
+
+      <!-- MOBILE EXPENSE CARDS -->
+      <div class="mobile-expenses" *ngIf="wallet.expenses.length > 0">
+
+        <div class="expense-card" *ngFor="let expense of wallet.expenses; trackBy: trackByExpense">
+
+          <div class="expense-card-header">
+
+            <div>
+              <span class="expense-date">
+                {{ formatDate(expense.expenseDate) }}
+              </span>
+
+              <strong class="expense-category">
+                {{ expense.categoryName }}
+              </strong>
+            </div>
+
+            <strong class="expense-amount">
+              {{ formatCurrency(expense.amount) }}
+            </strong>
+
+          </div>
+
+          <div class="expense-card-details">
+
+            <div *ngIf="isSharedWallet">
+              <span>Covered By</span>
+              <strong>{{ expense.coveredByUserName }}</strong>
+            </div>
+
+            <div>
+              <span>Notes</span>
+              <strong class="expense-notes">
+                {{ expense.notes || '—' }}
+              </strong>
+            </div>
+
+          </div>
+
+          <div class="expense-card-actions" *ngIf="canManageWallet">
+
+            <button type="button" class="mobile-edit-button" (click)="openEditExpense(expense)">
+              Edit
+            </button>
+
+            <button type="button" class="mobile-delete-button" (click)="deleteExpense(expense)">
+              Delete
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- EMPTY EXPENSES -->
+      <div class="empty-state" *ngIf="wallet.expenses.length === 0">
+
+        <div class="empty-icon">+</div>
+
+        <h3>No expenses yet</h3>
+        <p>Expenses recorded in this wallet will appear here.</p>
+
+        <button type="button" class="primary-button" *ngIf="canManageWallet" (click)="openAddExpense()">
+          Add First Expense
+        </button>
+
+      </div>
+
+    </section>
+
+    <!-- PAYMENTS - SHARED ONLY -->
+    <section class="details-section payments-section" *ngIf="isSharedWallet">
+
+      <button type="button" class="payments-toggle" (click)="togglePayments()">
+
+        <div class="payments-toggle-title">
+          <div>
+            <h2>Payments</h2>
+            <p>Recorded reimbursements between members.</p>
+          </div>
+        </div>
+
+        <span class="toggle-arrow" [class.expanded]="paymentsExpanded">
+          {{ paymentsExpanded ? '−' : '+' }}
+        </span>
+
+      </button>
+
+      <div class="payments-content" *ngIf="paymentsExpanded">
+
+        <div class="payments-header-actions" *ngIf="canAddPayment">
+          <button type="button" class="primary-button" (click)="openAddPayment()">
+            <span class="button-icon">+</span>
+            Record Payment
+          </button>
+        </div>
+
+        <!-- DESKTOP PAYMENT TABLE -->
+        <div class="payments-table" *ngIf="wallet.payments.length > 0">
+
+          <table>
+            <thead>
+              <tr>
+                <th>Date Recorded</th>
+                <th>Paid By</th>
+                <th>Paid To</th>
+                <th>Payment Method</th>
+                <th>Notes</th>
+                <th class="text-right">Amount</th>
+                <th *ngIf="canAddPayment" class="actions-column">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let payment of wallet.payments; trackBy: trackByPayment">
+
+                <td>
+                  {{ formatDate(payment.createdAt) }}
+                </td>
+
+                <td>
+                  {{ payment.paidByUserName }}
+                </td>
+
+                <td>
+                  {{ payment.paidToUserName }}
+                </td>
+
+                <td>
+                  <span class="payment-method-label">
+                    {{ payment.paymentMethod }}
+                  </span>
+                </td>
+
+                <td class="notes-cell">
+                  {{ payment.notes || '—' }}
+                </td>
+
+                <td class="payment-amount text-right">
+                  {{ formatCurrency(payment.amount) }}
+                </td>
+
+                <td class="actions-column" *ngIf="canAddPayment">
+                  <div class="table-actions">
+                    <button type="button" class="icon-button edit-button" title="Edit payment"
+                      (click)="openEditPayment(payment)">
+                      <span>✎</span>
+                    </button>
+
+                    <button type="button" class="icon-button delete-button" title="Delete payment"
+                      (click)="deletePayment(payment)">
+                      <span>×</span>
+                    </button>
+                  </div>
+                </td>
+
+              </tr>
+            </tbody>
+          </table>
+
+        </div>
+
+        <!-- MOBILE PAYMENT CARDS -->
+        <div class="mobile-payments" *ngIf="wallet.payments.length > 0">
+
+          <div class="payment-card" *ngFor="let payment of wallet.payments; trackBy: trackByPayment">
+
+            <div class="payment-card-header">
+              <strong>{{ formatCurrency(payment.amount) }}</strong>
+              <span>{{ formatDate(payment.createdAt) }}</span>
+            </div>
+
+            <div class="payment-card-grid">
+
+              <div>
+                <span>Paid By</span>
+                <strong>{{ payment.paidByUserName }}</strong>
+              </div>
+
+              <div>
+                <span>Paid To</span>
+                <strong>{{ payment.paidToUserName }}</strong>
+              </div>
+
+              <div>
+                <span>Payment Method</span>
+                <strong>{{ payment.paymentMethod }}</strong>
+              </div>
+
+              <div>
+                <span>Notes</span>
+                <strong>{{ payment.notes || '—' }}</strong>
+              </div>
+
+            </div>
+
+            <div class="expense-card-actions" *ngIf="canAddPayment">
+              <button type="button" class="mobile-edit-button" (click)="openEditPayment(payment)">
+                Edit
+              </button>
+
+              <button type="button" class="mobile-delete-button" (click)="deletePayment(payment)">
+                Delete
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- EMPTY PAYMENTS -->
+        <div class="empty-state compact-empty" *ngIf="wallet.payments.length === 0">
+
+          <h3>No payments recorded</h3>
+          <p>Reimbursements will appear here.</p>
+
+          <button type="button" class="primary-button" *ngIf="canAddPayment" (click)="openAddPayment()">
+            Record First Payment
+          </button>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </ng-container>
+
+</div>
+
+
+<!-- ====================================================== -->
+<!-- EXPENSE MODAL -->
+<!-- ====================================================== -->
+
+<div class="modal-backdrop" *ngIf="showExpenseModal">
+
+  <div class="modal-container">
+
+    <div class="modal-header">
+      <div>
+        <h2>{{ editingExpenseId ? 'Edit Expense' : 'Add Expense' }}</h2>
+        <p>Enter the expense details.</p>
+      </div>
+
+      <button type="button" class="modal-close" [disabled]="submitting" (click)="closeExpenseModal()">
+        ×
+      </button>
+    </div>
+
+    <form [formGroup]="expenseForm" (ngSubmit)="saveExpense()">
+
+      <div class="form-group">
+
+        <label for="expenseCategory">Category</label>
+
+        <select id="expenseCategory" formControlName="categoryId">
+
+          <option value="" disabled>Select category</option>
+
+          <option *ngFor="let category of categories" [value]="category.categoryId">
+
+            {{ category.categoryName }}
+          </option>
+
+        </select>
+
+        <small class="validation-error" *ngIf="expenseForm.get('categoryId')?.touched &&
+                 expenseForm.get('categoryId')?.invalid">
+
+          Category is required.
+        </small>
+
+      </div>
+
+      <div class="form-group">
+
+        <label for="expenseDate">Expense Date</label>
+
+        <input id="expenseDate" type="date" formControlName="expenseDate">
+
+        <small class="validation-error" *ngIf="expenseForm.get('expenseDate')?.touched &&
+                 expenseForm.get('expenseDate')?.invalid">
+
+          Expense date is required.
+        </small>
+
+      </div>
+
+      <div class="form-group">
+
+        <label for="expenseAmount">Amount</label>
+
+        <input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="0.00" formControlName="amount">
+
+        <small class="validation-error" *ngIf="expenseForm.get('amount')?.touched &&
+                 expenseForm.get('amount')?.invalid">
+
+          Enter a valid amount greater than zero.
+        </small>
+
+      </div>
+
+      <div class="form-group">
+
+        <label for="expenseNotes">Notes <span class="optional-label">(Optional)</span></label>
+
+        <textarea id="expenseNotes" rows="3" placeholder="Add notes..." formControlName="notes">
+        </textarea>
+
+      </div>
+
+      <div class="modal-error" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <div class="modal-actions">
+
+        <button type="button" class="secondary-button" [disabled]="submitting" (click)="closeExpenseModal()">
+          Cancel
+        </button>
+
+        <button type="submit" class="primary-button" [disabled]="submitting">
+
+          {{ submitting
+          ? 'Saving...'
+          : editingExpenseId
+          ? 'Update Expense'
+          : 'Save Expense' }}
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>
+
+
+<!-- ====================================================== -->
+<!-- PAYMENT MODAL -->
+<!-- ====================================================== -->
+
+<div class="modal-backdrop" *ngIf="showPaymentModal">
+
+  <div class="modal-container">
+
+    <div class="modal-header">
+      <div>
+        <h2>{{ editingPaymentId ? 'Edit Payment' : 'Record Payment' }}</h2>
+        <p>Record a reimbursement between wallet members.</p>
+      </div>
+
+      <button type="button" class="modal-close" [disabled]="submitting" (click)="closePaymentModal()">
+        ×
+      </button>
+    </div>
+
+    <form [formGroup]="paymentForm" (ngSubmit)="savePayment()">
+
+      <div class="form-group">
+
+        <label for="paidToUser">Paid To</label>
+
+        <select id="paidToUser" formControlName="paidToUserId">
+
+          <option value="" disabled>Select member</option>
+
+          <option *ngFor="let member of paymentRecipients" [value]="member.userId">
+
+            {{ member.userName }}
+          </option>
+
+        </select>
+
+        <small class="validation-error" *ngIf="paymentForm.get('paidToUserId')?.touched &&
+                 paymentForm.get('paidToUserId')?.invalid">
+
+          Recipient is required.
+        </small>
+
+      </div>
+
+      <div class="form-group">
+
+        <label for="paymentAmount">Amount</label>
+
+        <input id="paymentAmount" type="number" min="0.01" step="0.01" placeholder="0.00" formControlName="amount">
+
+        <small class="validation-error" *ngIf="paymentForm.get('amount')?.touched &&
+                 paymentForm.get('amount')?.invalid">
+
+          Enter a valid amount greater than zero.
+        </small>
+
+      </div>
+
+      <div class="form-group">
+
+        <label for="paymentMethod">Payment Method</label>
+
+        <select id="paymentMethod" formControlName="paymentMethod">
+
+          <option value="" disabled>Select payment method</option>
+
+          <option *ngFor="let method of paymentMethods" [value]="method.code">
+
+            {{ method.name }}
+          </option>
+
+        </select>
+
+        <small class="validation-error" *ngIf="paymentForm.get('paymentMethod')?.touched &&
+                 paymentForm.get('paymentMethod')?.invalid">
+
+          Payment method is required.
+        </small>
+
+      </div>
+
+      <div class="form-group">
+
+        <label for="paymentNotes">Notes <span class="optional-label">(Optional)</span></label>
+
+        <textarea id="paymentNotes" rows="3" placeholder="Add notes..." formControlName="notes">
+        </textarea>
+
+      </div>
+
+      <div class="modal-error" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <div class="modal-actions">
+
+        <button type="button" class="secondary-button" [disabled]="submitting" (click)="closePaymentModal()">
+          Cancel
+        </button>
+
+        <button type="submit" class="primary-button" [disabled]="submitting">
+
+          {{ submitting
+          ? 'Saving...'
+          : editingPaymentId
+          ? 'Update Payment'
+          : 'Record Payment' }}
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>

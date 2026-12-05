@@ -1,0 +1,394 @@
+
+<div class="page-container">
+  <div class="page-header">
+    <button class="back-button" type="button" (click)="cancel()">
+      <mat-icon>arrow_back</mat-icon>
+      Releases
+    </button>
+
+    <div>
+      <h1>New Release</h1>
+      <p>Release inventory to a destination.</p>
+    </div>
+  </div>
+
+  <div class="error-message" *ngIf="errorMessage">
+    <mat-icon>error_outline</mat-icon>
+    {{ errorMessage }}
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="reviewRelease()">
+    <section class="form-section">
+      <div class="section-heading">
+        <div>
+          <h2>Release Information</h2>
+          <p>Enter the release date, destination, and payment status.</p>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="releaseDate">Release Date *</label>
+          <input
+            id="releaseDate"
+            type="date"
+            formControlName="releaseDate">
+        </div>
+
+        <div class="form-field">
+          <label for="destination">Destination *</label>
+          <select id="destination" formControlName="destination">
+            <option value="MAKATI">Makati</option>
+            <option value="MANILA">Manila</option>
+            <option value="FAMILY">Family</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="paymentStatus">Payment *</label>
+          <select id="paymentStatus" formControlName="paymentStatus">
+            <option value="UNPAID">Unpaid</option>
+            <option value="PAID">Paid</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="form-section">
+      <div class="section-heading items-heading">
+        <div>
+          <h2>Products to Release</h2>
+          <p>Select products and enter the quantities to release.</p>
+        </div>
+
+        <button
+          type="button"
+          class="secondary-button add-button"
+          (click)="addItem()"
+          [disabled]="isLoadingProducts">
+          <mat-icon>add</mat-icon>
+          Add Product
+        </button>
+      </div>
+
+      <div class="loading-products" *ngIf="isLoadingProducts">
+        <mat-icon class="spin">refresh</mat-icon>
+        Loading products...
+      </div>
+
+      <div formArrayName="items" class="items-list">
+        <div
+          class="item-card"
+          *ngFor="let item of items.controls; let i = index"
+          [formGroupName]="i">
+
+          <div class="item-card-header">
+            <strong>Product {{ i + 1 }}</strong>
+
+            <button
+              type="button"
+              class="remove-button"
+              (click)="removeItem(i)"
+              [disabled]="items.length === 1"
+              title="Remove product">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+
+          <div class="form-field">
+            <label [for]="'product-' + i">Product *</label>
+
+            <select
+              [id]="'product-' + i"
+              formControlName="productId"
+              (change)="onProductSelected(i)">
+
+              <option value="">Select a product</option>
+
+              <option
+                *ngFor="let product of products"
+                [value]="product.productId"
+                [disabled]="isProductOptionDisabled(product.productId, i)">
+                {{ product.productName }} - ({{ product.category }})
+              </option>
+            </select>
+          </div>
+
+          <div
+            class="stock-information"
+            *ngIf="getSelectedProduct(i) as product">
+
+            <div>
+              <span>Available Stock</span>
+              <strong>
+                {{ getAvailableStock(i) | number:'1.0-3' }}
+                {{ product.baseUom }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Remaining After Release</span>
+              <strong
+                [class.stock-insufficient]="isItemStockInsufficient(i)">
+                {{ getRemainingStock(i) | number:'1.0-3' }}
+                {{ product.baseUom }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Product Category</span>
+              <strong>{{ product.category }}</strong>
+            </div>
+          </div>
+
+          <div
+            class="stock-warning"
+            *ngIf="isItemStockInsufficient(i) && getSelectedProduct(i) as product">
+            <mat-icon>warning</mat-icon>
+            <span>
+              Insufficient stock. Short by
+              <strong>
+                {{ getShortage(i) | number:'1.0-3' }}
+                {{ product.baseUom }}
+              </strong>.
+            </span>
+          </div>
+
+          <div class="quantity-row">
+            <div class="form-field quantity-field">
+              <label [for]="'quantity-' + i">Quantity *</label>
+              <input
+                [id]="'quantity-' + i"
+                type="number"
+                min="0.001"
+                step="0.001"
+                formControlName="quantity"
+                placeholder="Enter quantity">
+            </div>
+
+            <div class="uom-field">
+              <label>Unit</label>
+              <div class="uom-value">
+                <span *ngIf="item.get('isLoadingUom')?.value">
+                  Loading...
+                </span>
+                <span *ngIf="!item.get('isLoadingUom')?.value">
+                  {{ item.get('uomAbbreviation')?.value || '—' }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="add-another-button"
+        (click)="addItem()"
+        [disabled]="isLoadingProducts">
+        <mat-icon>add_circle_outline</mat-icon>
+        Add another product
+      </button>
+    </section>
+
+    <div class="form-actions">
+      <button type="button" class="cancel-button" (click)="cancel()">
+        Cancel
+      </button>
+
+      <button
+        type="submit"
+        class="primary-button"
+        [disabled]="!canReview">
+
+        <mat-icon *ngIf="!isPreviewing">visibility</mat-icon>
+        <mat-icon *ngIf="isPreviewing" class="spin">refresh</mat-icon>
+
+        {{ isPreviewing ? 'Preparing Preview...' : 'Review Release' }}
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Release Review Dialog -->
+<div class="dialog-backdrop" *ngIf="showReview && preview">
+  <div class="review-dialog">
+    <div class="dialog-header">
+      <div>
+        <h2>Review Release</h2>
+        <p>Please review the details before confirming.</p>
+      </div>
+
+      <button
+        type="button"
+        class="dialog-close"
+        (click)="closeReview()"
+        [disabled]="isSaving">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="dialog-content">
+      <div class="review-information">
+        <div>
+          <span>Release Date</span>
+          <strong>{{ preview.releaseDate | date:'MMM d, y' }}</strong>
+        </div>
+
+        <div>
+          <span>Destination</span>
+          <strong>{{ preview.destination }}</strong>
+        </div>
+
+        <div>
+          <span>Payment Status</span>
+          <strong
+            [class.paid-text]="form.get('paymentStatus')?.value === 'PAID'"
+            [class.unpaid-text]="form.get('paymentStatus')?.value === 'UNPAID'">
+            {{ form.get('paymentStatus')?.value }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Total Quantity</span>
+          <strong>
+            {{ preview.totalQuantity | number:'1.0-3' }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Total Cost</span>
+          <strong>
+            {{ preview.totalCost | currency:'PHP':'symbol':'1.2-2' }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="preview-product" *ngFor="let product of preview.items">
+        <div class="preview-product-heading">
+          <div>
+            <strong>{{ product.productName }}</strong>
+            <span>{{ product.productCode }}</span>
+          </div>
+
+          <div class="preview-quantity">
+            {{ product.quantity | number:'1.0-3' }}
+            {{ product.uomAbbreviation }}
+          </div>
+        </div>
+
+        <div class="allocation-heading">
+          FIFO Inventory Allocation
+        </div>
+
+        <!-- Desktop FIFO allocation table -->
+        <div class="allocation-table desktop-allocations">
+          <div class="allocation-row allocation-header">
+            <span>Received Date</span>
+            <span>Quantity</span>
+            <span>Unit Cost</span>
+            <span>Total Cost</span>
+          </div>
+
+          <div
+            class="allocation-row"
+            *ngFor="let allocation of product.allocations">
+
+            <span>
+              {{ allocation.receivedDate | date:'MMM d, y' }}
+            </span>
+
+            <span>
+              {{ allocation.quantityConsumed | number:'1.0-3' }}
+              {{ product.uomAbbreviation }}
+            </span>
+
+            <span>
+              {{ allocation.unitCostAtConsumption
+                | currency:'PHP':'symbol':'1.2-2' }}
+            </span>
+
+            <span>
+              {{ allocation.totalCost
+                | currency:'PHP':'symbol':'1.2-2' }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Mobile FIFO allocation cards -->
+        <div class="mobile-allocations">
+          <div
+            class="allocation-card"
+            *ngFor="let allocation of product.allocations">
+
+            <div>
+              <span>Received Date</span>
+              <strong>
+                {{ allocation.receivedDate | date:'MMM d, y' }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Quantity</span>
+              <strong>
+                {{ allocation.quantityConsumed | number:'1.0-3' }}
+                {{ product.uomAbbreviation }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Unit Cost</span>
+              <strong>
+                {{ allocation.unitCostAtConsumption
+                  | currency:'PHP':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Total Cost</span>
+              <strong>
+                {{ allocation.totalCost
+                  | currency:'PHP':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="product-total">
+          Product Total:
+          <strong>
+            {{ product.totalCost | currency:'PHP':'symbol':'1.2-2' }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="review-warning">
+        <mat-icon>info_outline</mat-icon>
+        Confirming this release will immediately deduct the displayed
+        quantities from inventory. Stock will be checked again before saving.
+      </div>
+    </div>
+
+    <div class="dialog-actions">
+      <button
+        type="button"
+        class="cancel-button"
+        (click)="closeReview()"
+        [disabled]="isSaving">
+        Go Back
+      </button>
+
+      <button
+        type="button"
+        class="primary-button"
+        (click)="confirmRelease()"
+        [disabled]="isSaving">
+
+        <mat-icon *ngIf="!isSaving">check_circle</mat-icon>
+        <mat-icon *ngIf="isSaving" class="spin">refresh</mat-icon>
+
+        {{ isSaving ? 'Saving Release...' : 'Confirm Release' }}
+      </button>
+    </div>
+  </div>
+</div>

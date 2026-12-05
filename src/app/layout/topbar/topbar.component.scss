@@ -1,0 +1,143 @@
+.topbar {
+  height: 68px;
+  min-height: 68px;
+  background: #ffffff;
+  border-bottom: 1px solid #e8eaf0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+}
+
+.page-heading {
+  font-size: 16px;
+  font-weight: 600;
+  color: #172033;
+}
+
+.mobile-brand {
+  display: none;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.user-menu-container {
+  position: relative;
+}
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #344054;
+  font-size: 14px;
+  font-weight: 500;
+
+  &:hover {
+    background: #f5f7fb;
+  }
+
+  mat-icon {
+    color: #606a7a;
+  }
+
+  .dropdown-arrow {
+    font-size: 19px;
+    width: 19px;
+    height: 19px;
+  }
+}
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 220px;
+  background: #ffffff;
+  border: 1px solid #e8eaf0;
+  border-radius: 10px;
+  box-shadow: 0 8px 25px rgba(20, 35, 70, 0.12);
+  z-index: 1100;
+  overflow: hidden;
+}
+
+.dropdown-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+
+  mat-icon {
+    color: #606a7a;
+  }
+
+  strong,
+  small {
+    display: block;
+  }
+
+  strong {
+    font-size: 13px;
+    color: #172033;
+  }
+
+  small {
+    margin-top: 3px;
+    font-size: 11px;
+    color: #98a1b1;
+  }
+}
+
+.dropdown-divider {
+  height: 1px;
+  background: #e8eaf0;
+}
+
+.logout-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  border: none;
+  background: #ffffff;
+  color: #c62828;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: #fff5f5;
+  }
+
+  mat-icon {
+    font-size: 19px;
+  }
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    padding: 0 16px;
+    height: 58px;
+    min-height: 58px;
+  }
+
+  .desktop-heading {
+    display: none;
+  }
+
+  .mobile-brand {
+    display: inline;
+    font-size: 19px;
+    font-weight: 700;
+  }
+}

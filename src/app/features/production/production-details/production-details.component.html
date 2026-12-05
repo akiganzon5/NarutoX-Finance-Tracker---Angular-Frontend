@@ -1,0 +1,478 @@
+
+<div class="page-container">
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="state-message">
+    <mat-icon class="spin">refresh</mat-icon>
+    Loading production details...
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="!isLoading && errorMessage && !production" class="error-state">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ errorMessage }}</span>
+    <button type="button" (click)="backToProduction()">Back to Production</button>
+  </div>
+
+  <ng-container *ngIf="!isLoading && production">
+
+    <!-- Header -->
+    <div class="page-header">
+      <div>
+        <button class="back-button" type="button" (click)="backToProduction()">
+          <mat-icon>arrow_back</mat-icon>
+          Production
+        </button>
+
+        <div class="eyebrow">INVENTORY MANAGEMENT</div>
+        <div class="title-row">
+          <h1>{{ production.productionCode }}</h1>
+
+          <span
+            class="status-badge"
+            [class.draft-status]="isDraft"
+            [class.confirmed-status]="isConfirmed">
+            {{ production.status }}
+          </span>
+        </div>
+
+        <p class="subtitle">
+          Production details and ingredient consumption.
+        </p>
+      </div>
+    </div>
+
+    <!-- Feedback -->
+    <div *ngIf="errorMessage" class="error-banner">
+      <mat-icon>error_outline</mat-icon>
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="successMessage" class="success-banner">
+      <mat-icon>check_circle</mat-icon>
+      {{ successMessage }}
+    </div>
+
+    <!-- Draft Notice -->
+    <div *ngIf="isDraft" class="draft-notice">
+      <mat-icon>edit_note</mat-icon>
+      <div>
+        <strong>Draft Production</strong>
+        <p>
+          This production has not affected inventory. The production cost shown
+          is an estimate based on currently available raw materials. Review the
+          information and confirm it when ready.
+        </p>
+      </div>
+    </div>
+
+    <!-- Draft Stock Shortage -->
+    <div
+      *ngIf="isDraft && production.hasInsufficientStock"
+      class="shortage-banner">
+      <mat-icon>warning</mat-icon>
+      <div>
+        <strong>Insufficient Raw Material Stock</strong>
+        <p>
+          One or more ingredients do not have enough available stock.
+          The estimated cost includes only the quantities currently available.
+          Additional stock is required before this production can be confirmed.
+        </p>
+      </div>
+    </div>
+
+    <!-- Confirmed Notice -->
+    <div *ngIf="isConfirmed" class="confirmed-notice">
+      <mat-icon>verified</mat-icon>
+      <div>
+        <strong>Production Confirmed</strong>
+        <p>
+          Inventory deductions and finished-product output have been recorded.
+          This production is read-only.
+        </p>
+        <small *ngIf="production.confirmedAt">
+          Confirmed on {{ production.confirmedAt | date:'medium' }}
+        </small>
+      </div>
+    </div>
+
+    <!-- Production Information -->
+    <section class="details-card">
+      <div class="section-heading">
+        <div>
+          <h2>Production Information</h2>
+          <p>Production date and finished-product output.</p>
+        </div>
+        <mat-icon>inventory_2</mat-icon>
+      </div>
+
+      <div class="information-grid">
+
+        <!-- PRODUCTION DATE -->
+        <div class="information-item">
+          <span>Production Date</span>
+          <strong>
+            {{ production.productionDate | date:'mediumDate' }}
+          </strong>
+        </div>
+
+        <!-- FINISHED PRODUCT -->
+        <div class="information-item">
+          <span>Finished Product</span>
+          <strong>{{ production.finishedProductName }}</strong>
+          <small>{{ production.finishedProductCode }}</small>
+        </div>
+
+        <!-- QUANTITY -->
+        <div class="information-item">
+          <span>Quantity</span>
+          <strong>
+            {{ production.outputQuantity | number:'1.0-3' }}
+            {{ production.outputUomAbbreviation }}
+          </strong>
+        </div>
+
+        <!-- CREATED ON -->
+        <div class="information-item">
+          <span>Created On</span>
+          <strong>{{ production.createdAt | date:'medium' }}</strong>
+        </div>
+
+        <!-- STATUS -->
+        <div class="information-item">
+          <span>Status</span>
+          <strong>{{ production.status }}</strong>
+        </div>
+
+        <!-- CREATED BY -->
+        <div class="information-item">
+          <span>Created By</span>
+          <strong>{{ production.createdBy || '—' }}</strong>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Ingredients -->
+    <section class="details-card">
+      <div class="section-heading">
+        <div>
+          <h2>Ingredients</h2>
+          <p>Raw materials used for this production.</p>
+        </div>
+        <span class="item-count">
+          {{ totalIngredients }} ingredient(s)
+        </span>
+      </div>
+
+      <div *ngIf="production.items.length === 0" class="empty-state">
+        No ingredients recorded.
+      </div>
+
+      <!-- Desktop Table -->
+      <div class="table-wrapper" *ngIf="production.items.length > 0">
+        <table>
+          <thead>
+            <tr>
+              <th>Raw Material</th>
+              <th class="number-column">Quantity Used</th>
+              <th *ngIf="isDraft">Stock Availability</th>
+              <th class="number-column">Ingredient Cost</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let item of production.items">
+              <td>
+                <strong>{{ item.productName }}</strong>
+                <small>{{ item.productCode }}</small>
+              </td>
+
+              <td class="number-column">
+                {{ item.quantityUsed | number:'1.0-3' }}
+                {{ item.uomAbbreviation }}
+              </td>
+
+              <td *ngIf="isDraft">
+                <div
+                  *ngIf="!item.hasInsufficientStock"
+                  class="available-label">
+                  <mat-icon>check_circle</mat-icon>
+                  Available:
+                  {{ item.availableQuantity | number:'1.0-3' }}
+                  {{ item.uomAbbreviation }}
+                </div>
+
+                <div
+                  *ngIf="item.hasInsufficientStock"
+                  class="shortage-label">
+                  <span>
+                    Available:
+                    {{ item.availableQuantity | number:'1.0-3' }}
+                    {{ item.uomAbbreviation }}
+                  </span>
+                  <strong>
+                    Short:
+                    {{ item.shortageQuantity | number:'1.0-3' }}
+                    {{ item.uomAbbreviation }}
+                  </strong>
+                </div>
+              </td>
+
+              <td class="number-column">
+                {{ formatAmount(item.totalIngredientCost) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Cards -->
+      <div class="mobile-list">
+        <div class="ingredient-card" *ngFor="let item of production.items">
+          <div>
+            <strong>{{ item.productName }}</strong>
+            <small>{{ item.productCode }}</small>
+          </div>
+
+          <div class="ingredient-card-stats">
+            <div>
+              <span>Quantity Used</span>
+              <strong>
+                {{ item.quantityUsed | number:'1.0-3' }}
+                {{ item.uomAbbreviation }}
+              </strong>
+            </div>
+
+            <!-- Draft Stock Availability -->
+            <div *ngIf="isDraft">
+              <span>Stock Availability</span>
+
+              <strong
+                *ngIf="!item.hasInsufficientStock"
+                class="available-label">
+                Available:
+                {{ item.availableQuantity | number:'1.0-3' }}
+                {{ item.uomAbbreviation }}
+              </strong>
+
+              <strong
+                *ngIf="item.hasInsufficientStock"
+                class="shortage-label">
+                Available:
+                {{ item.availableQuantity | number:'1.0-3' }}
+                {{ item.uomAbbreviation }}
+                <br>
+                Short:
+                {{ item.shortageQuantity | number:'1.0-3' }}
+                {{ item.uomAbbreviation }}
+              </strong>
+            </div>
+
+            <div>
+              <span>Ingredient Cost</span>
+              <strong>{{ formatAmount(item.totalIngredientCost) }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FIFO Allocations -->
+    <section class="details-card" *ngIf="isConfirmed">
+      <div class="section-heading">
+        <div>
+          <h2>FIFO Lot Allocations</h2>
+          <p>Actual inventory lots consumed during confirmation.</p>
+        </div>
+        <span class="item-count">
+          {{ totalAllocations }} allocation(s)
+        </span>
+      </div>
+
+      <div class="allocation-group" *ngFor="let item of production.items">
+        <div class="allocation-product">
+          <strong>{{ item.productName }}</strong>
+          <small>{{ item.productCode }}</small>
+        </div>
+
+        <div class="table-wrapper" *ngIf="item.allocations.length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>Source Reference / Lot</th>
+                <th>Received Date</th>
+                <th class="number-column">Quantity Consumed</th>
+                <th class="number-column">Unit Cost</th>
+                <th class="number-column">Subtotal</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let allocation of item.allocations">
+                <td>
+                  {{ allocation.sourceCode || allocation.lotId }}
+                </td>
+
+                <td>
+                  {{ allocation.receivedDate | date:'mediumDate' }}
+                </td>
+
+                <td class="number-column">
+                  {{ allocation.quantityConsumed | number:'1.0-3' }}
+                  {{ item.uomAbbreviation }}
+                </td>
+
+                <td class="number-column">
+                  {{ formatAmount(allocation.unitCostAtConsumption) }}
+                </td>
+
+                <td class="number-column">
+                  {{ formatAmount(allocation.totalCost) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div *ngIf="item.allocations.length === 0" class="empty-allocation">
+          No FIFO allocations found for this ingredient.
+        </div>
+
+        <!-- Mobile Allocation Cards -->
+        <div class="mobile-list allocation-mobile-list">
+          <div
+            class="allocation-card"
+            *ngFor="let allocation of item.allocations">
+
+            <strong>
+              {{ allocation.sourceCode || allocation.lotId }}
+            </strong>
+
+            <small>
+              Received {{ allocation.receivedDate | date:'mediumDate' }}
+            </small>
+
+            <div class="allocation-card-stats">
+              <div>
+                <span>Quantity</span>
+                <strong>
+                  {{ allocation.quantityConsumed | number:'1.0-3' }}
+                  {{ item.uomAbbreviation }}
+                </strong>
+              </div>
+
+              <div>
+                <span>Unit Cost</span>
+                <strong>{{ formatAmount(allocation.unitCostAtConsumption) }}</strong>
+              </div>
+
+              <div>
+                <span>Subtotal</span>
+                <strong>{{ formatAmount(allocation.totalCost) }}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cost Summary -->
+    <section class="details-card">
+      <div class="section-heading">
+        <div>
+          <h2>Production Cost Summary</h2>
+          <p>
+            {{ isDraft
+              ? 'Estimated costs based on currently available inventory.'
+              : 'Finalized costs based on actual FIFO allocations.' }}
+          </p>
+        </div>
+        <mat-icon>payments</mat-icon>
+      </div>
+
+      <div class="cost-summary">
+        <div>
+          <span>Total Ingredient Cost</span>
+          <strong>{{ formatAmount(production.totalIngredientCost) }}</strong>
+        </div>
+
+        <div>
+          <span>Overhead Percentage</span>
+          <strong>{{ production.overheadPercentage }}%</strong>
+        </div>
+
+        <div>
+          <span>Overhead Cost</span>
+          <strong>{{ formatAmount(production.overheadCost) }}</strong>
+        </div>
+
+        <div class="grand-total">
+          <span>Total Production Cost</span>
+          <strong>{{ formatAmount(production.totalProductionCost) }}</strong>
+        </div>
+
+        <div class="unit-cost">
+          <span>Calculated Unit Cost</span>
+          <strong>{{ formatAmount(production.unitCost) }}</strong>
+        </div>
+      </div>
+
+      <p *ngIf="isDraft" class="cost-disclaimer">
+        This is an estimate only. The cost may change when the production is
+        confirmed because the system will recalculate the actual FIFO
+        allocations using available inventory. Missing ingredient quantities
+        are not included in the current estimate.
+      </p>
+    </section>
+
+    <!-- Draft Actions -->
+    <div class="action-footer" *ngIf="isDraft">
+      <button
+        class="delete-button"
+        type="button"
+        (click)="deleteDraft()"
+        [disabled]="isProcessing">
+        <mat-icon>delete_outline</mat-icon>
+        Delete Draft
+      </button>
+
+      <div class="action-group">
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="editDraft()"
+          [disabled]="isProcessing">
+          <mat-icon>edit</mat-icon>
+          Edit Draft
+        </button>
+
+        <button
+          class="confirm-button"
+          type="button"
+          (click)="confirmProduction()"
+          [disabled]="isProcessing || production.hasInsufficientStock">
+          <mat-icon *ngIf="!isProcessing">check_circle</mat-icon>
+          <mat-icon *ngIf="isProcessing" class="spin">refresh</mat-icon>
+          {{ isProcessing ? 'Processing...' : 'Confirm Production' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Confirmed Actions -->
+    <div class="action-footer confirmed-footer" *ngIf="isConfirmed">
+      <span>
+        <mat-icon>lock</mat-icon>
+        Confirmed records cannot be edited or deleted.
+      </span>
+
+      <button
+        class="secondary-button"
+        type="button"
+        (click)="backToProduction()">
+        Back to Production
+      </button>
+    </div>
+
+  </ng-container>
+</div>

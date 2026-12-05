@@ -1,0 +1,217 @@
+
+<div class="page-container">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <div class="eyebrow">INVENTORY MANAGEMENT</div>
+      <h1>Inventory</h1>
+      <p class="subtitle">Manage your raw materials and finished products.</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        class="secondary-button"
+        type="button"
+        (click)="loadInventory()"
+        [disabled]="isLoading">
+        <mat-icon [class.spin]="isLoading">refresh</mat-icon>
+        <span>Refresh</span>
+      </button>
+
+      <button
+        class="primary-button"
+        type="button"
+        (click)="createProduct()">
+        <mat-icon>add</mat-icon>
+        <span>Create Product</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Navigation -->
+  <nav class="page-navigation">
+    <button type="button" class="active" (click)="goToInventory()">
+      Inventory
+    </button>
+    <button type="button" (click)="goToReleases()">
+      Releases
+    </button>
+    <button type="button" (click)="goToProduction()">
+      Production
+    </button>
+    <button type="button" (click)="goToPurchaseReceipts()">
+      Purchase Receipts
+    </button>
+  </nav>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="isLoading">
+    <mat-icon class="spin">refresh</mat-icon>
+    <span>Loading inventory...</span>
+  </div>
+
+  <!-- Error -->
+  <div class="error-state" *ngIf="!isLoading && errorMessage">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ errorMessage }}</span>
+
+    <button type="button" (click)="loadInventory()">
+      Try Again
+    </button>
+  </div>
+
+  <ng-container *ngIf="!isLoading && !errorMessage && summary">
+
+    <!-- Product Catalogue -->
+    <section class="products-section">
+
+      <!-- Heading and Search -->
+      <div class="products-header">
+        <div>
+          <h2>Product Catalogue</h2>
+          <p>{{ filteredProducts.length }} product(s) found</p>
+        </div>
+
+        <div class="search-box">
+          <mat-icon>search</mat-icon>
+
+          <input
+            type="text"
+            placeholder="Search product name or code..."
+            [(ngModel)]="searchTerm">
+
+          <button
+            *ngIf="searchTerm"
+            type="button"
+            class="clear-search"
+            aria-label="Clear search"
+            (click)="searchTerm = ''">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Filters -->
+      <div class="category-tabs">
+        <button
+          type="button"
+          [class.active]="selectedCategory === 'ALL'"
+          (click)="selectCategory('ALL')">
+          All Products
+          <span>{{ totalActiveProducts }}</span>
+        </button>
+
+        <button
+          type="button"
+          [class.active]="selectedCategory === 'RAW'"
+          (click)="selectCategory('RAW')">
+          Raw Materials
+          <span>{{ totalRawMaterials }}</span>
+        </button>
+
+        <button
+          type="button"
+          [class.active]="selectedCategory === 'FINISHED'"
+          (click)="selectCategory('FINISHED')">
+          Finished Products
+          <span>{{ totalFinishedProducts }}</span>
+        </button>
+      </div>
+
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="filteredProducts.length === 0">
+        <div class="empty-icon">
+          <mat-icon>inventory_2</mat-icon>
+        </div>
+
+        <h3>No products found</h3>
+
+        <p>
+          {{ searchTerm
+            ? 'Try another search term.'
+            : 'There are no products in this category yet.' }}
+        </p>
+
+        <button
+          *ngIf="totalActiveProducts === 0"
+          class="primary-button"
+          type="button"
+          (click)="createProduct()">
+          <mat-icon>add</mat-icon>
+          Create Product
+        </button>
+      </div>
+
+      <!-- Product Card Grid -->
+      <div class="product-grid" *ngIf="filteredProducts.length > 0">
+
+        <button
+          type="button"
+          class="product-card"
+          *ngFor="let product of filteredProducts"
+          (click)="openProduct(product)">
+
+          <!-- Card Top -->
+          <div class="product-card-top">
+
+            <div
+              class="product-icon"
+              [class.raw-product-icon]="product.category === 'RAW'"
+              [class.finished-product-icon]="product.category === 'FINISHED'">
+
+              <mat-icon>{{ getProductIcon(product.category) }}</mat-icon>
+            </div>
+
+            <mat-icon class="card-arrow">chevron_right</mat-icon>
+          </div>
+
+          <!-- Product Information -->
+          <div class="product-information">
+            <h3>{{ product.productName }}</h3>
+            <span class="product-code">{{ product.productCode }}</span>
+          </div>
+
+          <!-- Category -->
+          <div class="product-card-category">
+            <span
+              class="category-badge"
+              [class.raw-badge]="product.category === 'RAW'"
+              [class.finished-badge]="product.category === 'FINISHED'">
+              {{ getCategoryLabel(product.category) }}
+            </span>
+          </div>
+
+          <!-- Stock -->
+          <div
+            class="product-stock"
+            [ngClass]="getStockClass(product)">
+
+            <div class="stock-quantity">
+              <strong>{{ product.currentStock | number:'1.0-3' }}</strong>
+              <span>{{ product.baseUom }}</span>
+            </div>
+
+            <div class="stock-status">
+              <mat-icon>
+                {{ product.currentStock <= 0
+                  ? 'cancel'
+                  : product.currentStock <= 3
+                    ? 'warning'
+                    : 'check_circle' }}
+              </mat-icon>
+
+              <span>{{ getStockStatus(product) }}</span>
+            </div>
+
+          </div>
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </ng-container>
+
+</div>

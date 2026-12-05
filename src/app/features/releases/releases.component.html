@@ -1,0 +1,447 @@
+
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <div class="eyebrow">INVENTORY MANAGEMENT</div>
+      <h1>Releases</h1>
+      <p>Manage inventory movements and stock releases.</p>
+    </div>
+
+    <button class="primary-button" (click)="createRelease()">
+      <mat-icon>add</mat-icon>
+      <span>New Release</span>
+    </button>
+  </div>
+
+  <!-- Main Navigation -->
+  <div class="page-navigation">
+    <button type="button" (click)="router.navigate(['/inventory'])">
+      <mat-icon>inventory_2</mat-icon>
+      Inventory
+    </button>
+
+    <button
+      type="button"
+      (click)="router.navigate(['/releases'])"
+      class="active">
+      <mat-icon>local_shipping</mat-icon>
+      Releases
+    </button>
+
+    <button type="button" (click)="router.navigate(['/production'])">
+      <mat-icon>precision_manufacturing</mat-icon>
+      Production
+    </button>
+
+    <button type="button" (click)="router.navigate(['/purchase-receipts'])">
+      <mat-icon>receipt_long</mat-icon>
+      Purchase Receipts
+    </button>
+  </div>
+
+  <!-- Destination Analytics -->
+  <section class="analytics-section">
+    <div class="analytics-header">
+      <div>
+        <h2>Destination Analytics</h2>
+        <p>{{ dateRangeLabel }}</p>
+      </div>
+    </div>
+
+    <div class="analytics-grid">
+      <div
+        class="analytics-card"
+        *ngFor="let item of analytics"
+        [ngClass]="item.destination.toLowerCase()">
+
+        <div class="analytics-card-top">
+          <span class="analytics-destination">
+            {{ item.destination }}
+          </span>
+
+          <mat-icon>
+            {{ item.destination === 'PRODUCTION'
+              ? 'precision_manufacturing'
+              : 'local_shipping' }}
+          </mat-icon>
+        </div>
+
+        <strong class="analytics-cost">
+          {{ item.totalCost | currency:'PHP':'symbol':'1.2-2' }}
+        </strong>
+
+        <span class="analytics-label">
+          {{ item.destination === 'PRODUCTION'
+            ? 'Total ingredient cost consumed'
+            : 'Total release cost' }}
+        </span>
+
+        <div class="analytics-divider"></div>
+
+        <div class="analytics-most">
+          <span>
+            Most {{ item.destination === 'PRODUCTION' ? 'used' : 'released' }}
+          </span>
+
+          <strong>{{ item.mostReleasedProduct }}</strong>
+
+          <small *ngIf="item.mostReleasedCount > 0">
+            {{ item.mostReleasedCount }} product line(s)
+          </small>
+
+          <small *ngIf="item.mostReleasedCount === 0">
+            No matching transactions
+          </small>
+        </div>
+
+        <div class="analytics-footer">
+          {{ item.transactionCount }}
+          {{ item.destination === 'PRODUCTION'
+            ? 'production transaction(s)'
+            : 'release transaction(s)' }}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stock-Out History -->
+  <section class="records-section">
+    <div class="records-heading">
+      <div>
+        <h2>Release History</h2>
+        <p>Inventory releases and confirmed production consumption.</p>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="toolbar">
+      <div class="filter-control date-filter">
+        <label for="dateFilter">Date Range</label>
+
+        <select
+          id="dateFilter"
+          [(ngModel)]="selectedDateFilter"
+          (ngModelChange)="onDateFilterChanged()">
+
+          <option value="THIS_MONTH">This Month</option>
+          <option value="LAST_MONTH">Last Month</option>
+          <option value="CUSTOM">Custom Range</option>
+          <option value="ALL_TIME">All Time</option>
+        </select>
+      </div>
+
+      <div
+        class="filter-control custom-date"
+        *ngIf="selectedDateFilter === 'CUSTOM'">
+
+        <label for="dateFrom">From</label>
+        <input
+          id="dateFrom"
+          type="date"
+          [(ngModel)]="customDateFrom"
+          [max]="customDateTo || null"
+          (ngModelChange)="onCustomDateChanged()">
+      </div>
+
+      <div
+        class="filter-control custom-date"
+        *ngIf="selectedDateFilter === 'CUSTOM'">
+
+        <label for="dateTo">To</label>
+        <input
+          id="dateTo"
+          type="date"
+          [(ngModel)]="customDateTo"
+          [min]="customDateFrom || null"
+          (ngModelChange)="onCustomDateChanged()">
+      </div>
+
+      <div class="filter-control">
+        <label for="destinationFilter">Destination</label>
+
+        <select
+          id="destinationFilter"
+          [(ngModel)]="selectedDestination"
+          (ngModelChange)="onFilterChanged()">
+
+          <option value="ALL">All Destinations</option>
+          <option value="MAKATI">Makati</option>
+          <option value="MANILA">Manila</option>
+          <option value="FAMILY">Family</option>
+          <option value="PRODUCTION">Production</option>
+        </select>
+      </div>
+
+      <div class="filter-control">
+        <label for="paymentFilter">Payment</label>
+
+        <select
+          id="paymentFilter"
+          [(ngModel)]="selectedPaymentStatus"
+          (ngModelChange)="onFilterChanged()">
+
+          <option value="ALL">All Payments</option>
+          <option value="PAID">Paid</option>
+          <option value="UNPAID">Unpaid</option>
+        </select>
+      </div>
+
+      <div class="filter-control">
+        <label for="recordTypeFilter">Record Type</label>
+
+        <select
+          id="recordTypeFilter"
+          [(ngModel)]="selectedRecordType"
+          (ngModelChange)="onFilterChanged()">
+
+          <option value="ALL">All Records</option>
+          <option value="RELEASE">Releases</option>
+          <option value="PRODUCTION">Production</option>
+        </select>
+      </div>
+
+      <button
+        class="clear-filters-button"
+        type="button"
+        (click)="clearFilters()">
+        <mat-icon>filter_alt_off</mat-icon>
+        Clear Filters
+      </button>
+
+      <button
+        class="refresh-button"
+        type="button"
+        (click)="refresh()"
+        title="Refresh">
+        <mat-icon>refresh</mat-icon>
+      </button>
+    </div>
+
+    <div class="error-message" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+
+    <div class="loading-state" *ngIf="isLoading">
+      <mat-icon class="spin">refresh</mat-icon>
+      <span>Loading stock-out records...</span>
+    </div>
+
+    <ng-container *ngIf="!isLoading">
+
+      <!-- Desktop table -->
+      <div class="table-container" *ngIf="filteredEntries.length > 0">
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Date</th>
+              <th>Quantity</th>
+              <th>Cost</th>
+              <th>Payment</th>
+              <th></th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr
+              *ngFor="let entry of paginatedEntries"
+              (click)="openEntry(entry)"
+              [class.production-row]="entry.entryType === 'PRODUCTION'">
+
+              <td>
+                <div class="product-cell">
+                  <strong
+                    *ngIf="entry.totalItems === 1"
+                    class="single-product">
+                    {{ entry.productNames[0] }}
+                  </strong>
+
+                  <strong
+                    *ngIf="entry.totalItems > 1"
+                    class="multiple-products">
+                    Multiple products
+                  </strong>
+
+                  <span>{{ entry.referenceCode }}</span>
+                  <small>{{ entry.destination }}</small>
+                </div>
+              </td>
+
+              <td>{{ entry.transactionDate | date:'MMM d, y' }}</td>
+
+              <td>
+                <ng-container *ngIf="entry.quantity !== null; else multipleQuantity">
+                  {{ entry.quantity | number:'1.0-3' }}
+                  {{ entry.uomAbbreviation }}
+                </ng-container>
+
+                <ng-template #multipleQuantity>—</ng-template>
+              </td>
+
+              <td class="cost-cell">
+                {{ entry.totalCost | currency:'PHP':'symbol':'1.2-2' }}
+              </td>
+
+              <td>
+                <span
+                  class="payment-badge"
+                  [ngClass]="entry.paymentStatus.toLowerCase()">
+                  {{ entry.paymentStatus }}
+                </span>
+              </td>
+
+              <td class="action-cell">
+                <mat-icon>chevron_right</mat-icon>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile cards -->
+      <div class="mobile-list" *ngIf="filteredEntries.length > 0">
+        <div
+          class="release-card"
+          *ngFor="let entry of paginatedEntries"
+          (click)="openEntry(entry)"
+          [class.production-card]="entry.entryType === 'PRODUCTION'">
+
+          <div class="card-top">
+            <strong>{{ entry.referenceCode }}</strong>
+
+            <span
+              class="payment-badge"
+              [ngClass]="entry.paymentStatus.toLowerCase()">
+              {{ entry.paymentStatus }}
+            </span>
+          </div>
+
+          <div class="product-cell">
+            <strong
+              *ngIf="entry.totalItems === 1"
+              class="single-product">
+              {{ entry.productNames[0] }}
+            </strong>
+
+            <strong
+              *ngIf="entry.totalItems > 1"
+              class="multiple-products">
+              Multiple products
+            </strong>
+
+            <span>{{ entry.destination }}</span>
+          </div>
+
+          <div class="mobile-entry-details">
+            <div>
+              <span>Date</span>
+              <strong>{{ entry.transactionDate | date:'MMM d, y' }}</strong>
+            </div>
+
+            <div>
+              <span>Quantity</span>
+              <strong>
+                <ng-container *ngIf="entry.quantity !== null; else mobileMultipleQuantity">
+                  {{ entry.quantity | number:'1.0-3' }}
+                  {{ entry.uomAbbreviation }}
+                </ng-container>
+
+                <ng-template #mobileMultipleQuantity>—</ng-template>
+              </strong>
+            </div>
+
+            <div>
+              <span>Total Cost</span>
+              <strong>
+                {{ entry.totalCost | currency:'PHP':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+          </div>
+
+          <div class="card-bottom">
+            <span>
+              {{ entry.entryType === 'PRODUCTION'
+                ? 'Production Consumption'
+                : 'Inventory Release' }}
+            </span>
+
+            <mat-icon>chevron_right</mat-icon>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <div class="empty-state" *ngIf="filteredEntries.length === 0">
+        <mat-icon>local_shipping</mat-icon>
+
+        <h3>
+          {{ entries.length === 0
+            ? 'No Stock-Out Records Yet'
+            : 'No Matching Records' }}
+        </h3>
+
+        <p>
+          {{ entries.length === 0
+            ? 'Create a release or confirm a production to see stock-out records here.'
+            : 'Try changing your selected filters.' }}
+        </p>
+
+        <button
+          *ngIf="entries.length === 0"
+          class="primary-button"
+          (click)="createRelease()">
+          <mat-icon>add</mat-icon>
+          New Release
+        </button>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-container" *ngIf="filteredEntries.length > 0">
+        <div class="pagination-info">
+          Showing
+          <strong>{{ startRecord }}–{{ endRecord }}</strong>
+          of
+          <strong>{{ totalFilteredRecords }}</strong>
+          records
+        </div>
+
+        <div class="pagination-controls">
+          <label for="pageSize">Rows</label>
+
+          <select
+            id="pageSize"
+            [(ngModel)]="pageSize"
+            (ngModelChange)="onPageSizeChanged()">
+
+            <option *ngFor="let size of pageSizeOptions" [ngValue]="size">
+              {{ size }}
+            </option>
+          </select>
+
+          <button
+            type="button"
+            class="pagination-button"
+            (click)="previousPage()"
+            [disabled]="currentPage === 1"
+            title="Previous page">
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+
+          <span class="page-number">
+            Page {{ currentPage }} of {{ totalPages }}
+          </span>
+
+          <button
+            type="button"
+            class="pagination-button"
+            (click)="nextPage()"
+            [disabled]="currentPage >= totalPages"
+            title="Next page">
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </div>
+      </div>
+
+    </ng-container>
+  </section>
+</div>

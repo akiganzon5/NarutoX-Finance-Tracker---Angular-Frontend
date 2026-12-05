@@ -1,0 +1,47 @@
+<header class="topbar">
+  <div class="page-heading">
+    <span class="mobile-brand">NarutoX</span>
+    <span class="desktop-heading">{{ pageTitle }}</span>
+  </div>
+
+  <div class="topbar-actions">
+    <div class="user-menu-container">
+
+      <button
+        type="button"
+        class="user-profile"
+        (click)="toggleUserMenu()"
+        [attr.aria-expanded]="showUserMenu"
+        aria-label="Open account menu"
+      >
+        <mat-icon>account_circle</mat-icon>
+        <span>{{ username }}</span>
+        <mat-icon class="dropdown-arrow">
+          {{ showUserMenu ? 'keyboard_arrow_up' : 'keyboard_arrow_down' }}
+        </mat-icon>
+      </button>
+
+      <div class="user-dropdown" *ngIf="showUserMenu">
+        <div class="dropdown-user">
+          <mat-icon>account_circle</mat-icon>
+          <div>
+            <strong>{{ username }}</strong>
+            <small>Signed in</small>
+          </div>
+        </div>
+
+        <div class="dropdown-divider"></div>
+
+        <button
+          type="button"
+          class="logout-button"
+          (click)="logout()"
+        >
+          <mat-icon>logout</mat-icon>
+          <span>Logout</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</header>

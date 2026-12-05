@@ -1,0 +1,271 @@
+
+<div class="product-form-page">
+
+  <div *ngIf="isLoading" class="loading-state">
+    Loading product form...
+  </div>
+
+  <ng-container *ngIf="!isLoading">
+
+    <button class="back-button" type="button" (click)="cancel()">
+      <mat-icon>arrow_back</mat-icon>
+      {{ isEditMode ? 'Back to Product' : 'Back to Inventory' }}
+    </button>
+
+    <header class="page-header">
+      <div>
+        <div class="page-eyebrow">
+          INVENTORY MANAGEMENT
+        </div>
+
+        <h1>{{ isEditMode ? 'Edit Product' : 'Create Product' }}</h1>
+
+        <p>
+          {{
+            isEditMode
+              ? 'Update the product information below.'
+              : 'Register a new raw material or finished product.'
+          }}
+        </p>
+      </div>
+    </header>
+
+    <div *ngIf="errorMessage" class="error-state">
+      {{ errorMessage }}
+    </div>
+
+    <form
+      [formGroup]="productForm"
+      (ngSubmit)="saveProduct()"
+      novalidate>
+
+      <!-- BASIC INFORMATION -->
+      <section class="form-section">
+
+        <div class="section-heading">
+          <div>
+            <h2>Basic Information</h2>
+            <p>Enter the product name, category, and inventory unit.</p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-field full-width">
+            <label for="productName">Product Name <span>*</span></label>
+
+            <mat-form-field appearance="outline">
+              <input
+                id="productName"
+                matInput
+                type="text"
+                formControlName="productName"
+                placeholder="Enter product name"
+                maxlength="150">
+
+              <mat-error *ngIf="productNameControl?.hasError('required')">
+                Product name is required.
+              </mat-error>
+
+              <mat-error *ngIf="productNameControl?.hasError('maxlength')">
+                Product name cannot exceed 150 characters.
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <div class="form-field">
+            <label for="category">Product Category <span>*</span></label>
+
+            <mat-form-field appearance="outline">
+              <mat-select
+                id="category"
+                formControlName="category"
+                placeholder="Select category">
+
+                <mat-option value="RAW">Raw Material</mat-option>
+                <mat-option value="FINISHED">Finished Product</mat-option>
+
+              </mat-select>
+            </mat-form-field>
+
+            <small *ngIf="isEditMode" class="field-hint">
+              Product category cannot be changed when editing.
+            </small>
+          </div>
+
+          <div class="form-field">
+            <label for="baseUomId">Base Unit of Measure <span>*</span></label>
+
+            <mat-form-field appearance="outline">
+              <mat-select
+                id="baseUomId"
+                formControlName="baseUomId"
+                placeholder="Select base unit">
+
+                <mat-option
+                  *ngFor="let uom of unitsOfMeasure"
+                  [value]="uom.uomId">
+
+                  {{ uom.uomName }} ({{ uom.abbreviation }})
+
+                </mat-option>
+
+              </mat-select>
+            </mat-form-field>
+
+            <small *ngIf="isEditMode" class="field-hint">
+              Base unit cannot be changed through product editing.
+            </small>
+          </div>
+
+          <div class="form-field full-width" *ngIf="isEditMode && product">
+            <label>Product Code</label>
+
+            <div class="readonly-value">
+              {{ product.productCode }}
+              <span>System generated</span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- PACKAGING INFORMATION -->
+      <section class="form-section" *ngIf="isFinishedProduct">
+
+        <div class="section-heading">
+          <div>
+            <h2>Packaging Information</h2>
+            <p>
+              Optional details for finished product packaging.
+            </p>
+          </div>
+
+          <span class="optional-label">Optional</span>
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-field">
+            <label for="piecesPerBox">Pieces per Box</label>
+
+            <mat-form-field appearance="outline">
+              <input
+                id="piecesPerBox"
+                matInput
+                type="number"
+                min="1"
+                step="1"
+                formControlName="piecesPerBox"
+                placeholder="e.g. 20">
+
+              <mat-error
+                *ngIf="productForm.get('piecesPerBox')?.hasError('min')">
+                Must be greater than zero.
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <div class="form-field">
+            <label for="weightPerPiece">Weight per Piece</label>
+
+            <mat-form-field appearance="outline">
+              <input
+                id="weightPerPiece"
+                matInput
+                type="number"
+                min="0.001"
+                step="0.001"
+                formControlName="weightPerPiece"
+                placeholder="e.g. 0.250">
+
+              <mat-error
+                *ngIf="productForm.get('weightPerPiece')?.hasError('min')">
+                Weight must be greater than zero.
+              </mat-error>
+            </mat-form-field>
+          </div>
+
+          <div class="form-field">
+            <label for="weightUomId">Weight Unit</label>
+
+            <mat-form-field appearance="outline">
+              <mat-select
+                id="weightUomId"
+                formControlName="weightUomId"
+                placeholder="Select weight unit">
+
+                <mat-option
+                  *ngFor="let uom of unitsOfMeasure"
+                  [value]="uom.uomId">
+
+                  {{ uom.uomName }} ({{ uom.abbreviation }})
+
+                </mat-option>
+
+              </mat-select>
+            </mat-form-field>
+
+            <small class="field-hint">
+              Required when Weight per Piece is entered.
+            </small>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- SYSTEM INFORMATION -->
+      <section class="form-section" *ngIf="!isEditMode">
+
+        <div class="system-note">
+          <mat-icon>info</mat-icon>
+
+          <div>
+            <strong>Product code is generated automatically.</strong>
+            <p>
+              Saving this form only registers the product.
+              It does not add inventory or create an inventory lot.
+            </p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- FORM ACTIONS -->
+      <div class="form-actions">
+
+        <button
+          class="cancel-button"
+          type="button"
+          (click)="cancel()"
+          [disabled]="isSaving">
+
+          Cancel
+
+        </button>
+
+        <button
+          class="save-button"
+          type="submit"
+          [disabled]="isSaving">
+
+          <mat-icon *ngIf="!isSaving">
+            save
+          </mat-icon>
+
+          <span>
+            {{
+              isSaving
+                ? 'Saving...'
+                : (isEditMode ? 'Save Changes' : 'Create Product')
+            }}
+          </span>
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </ng-container>
+</div>

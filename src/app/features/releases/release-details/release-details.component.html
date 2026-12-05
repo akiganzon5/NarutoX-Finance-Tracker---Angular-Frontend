@@ -1,0 +1,250 @@
+<div class="page-container">
+
+    <div class="page-header">
+        <button type="button" class="back-button" (click)="backToReleases()">
+            <mat-icon>arrow_back</mat-icon>
+            Releases
+        </button>
+
+        <div class="header-title">
+            <div>
+                <h1>Release Details</h1>
+                <p>View the release transaction and inventory allocations.</p>
+            </div>
+
+            <span *ngIf="release" class="destination-badge" [ngClass]="release.destination.toLowerCase()">
+                {{ release.destination }}
+            </span>
+        </div>
+    </div>
+
+    <div class="loading-state" *ngIf="isLoading">
+        <mat-icon class="spin">refresh</mat-icon>
+        <span>Loading release details...</span>
+    </div>
+
+    <div class="error-state" *ngIf="!isLoading && errorMessage">
+        <mat-icon>error_outline</mat-icon>
+        <p>{{ errorMessage }}</p>
+
+        <button type="button" class="secondary-button" (click)="backToReleases()">
+            Back to Releases
+        </button>
+    </div>
+
+    <ng-container *ngIf="!isLoading && release">
+
+        <!-- Release Summary -->
+        <section class="release-summary">
+            <div class="release-code-section">
+                <span>Release Reference</span>
+                <h2>{{ release.releaseCode }}</h2>
+            </div>
+
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <span>Release Date</span>
+                    <strong>{{ release.releaseDate | date:'MMMM d, y' }}</strong>
+                </div>
+
+                <div class="summary-item">
+                    <span>Destination</span>
+                    <strong>{{ release.destination }}</strong>
+                </div>
+
+                <div class="summary-item">
+                    <span>Payment Status</span>
+                    <strong>
+                        <span class="payment-badge" [ngClass]="release.paymentStatus.toLowerCase()">
+                            {{ release.paymentStatus }}
+                        </span>
+                    </strong>
+                </div>
+
+                <div class="summary-item">
+                    <span>Total Cost</span>
+                    <strong>{{ totalCost | currency:'PHP':'symbol':'1.2-2' }}</strong>
+                </div>
+
+                <div class="summary-item">
+                    <span>Recorded At</span>
+                    <strong>{{ release.createdAt | date:'MMM d, y, h:mm a' }}</strong>
+                </div>
+
+                <div class="summary-item">
+                    <span>Created By</span>
+                    <strong>{{ release.createdBy || '—' }}</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- Released Products -->
+        <section class="details-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Released Products</h2>
+                    <p>Products and quantities included in this release.</p>
+                </div>
+            </div>
+
+            <div class="product-list">
+                <div class="product-card" *ngFor="let item of release.items">
+
+                    <div class="product-heading">
+                        <div>
+                            <span class="product-code">{{ item.productCode }}</span>
+                            <h3>{{ item.productName }}</h3>
+                        </div>
+
+                        <div class="product-quantity">
+                            <strong>{{ item.quantity | number:'1.0-3' }}</strong>
+                            <span>{{ item.uomAbbreviation }}</span>
+                        </div>
+                    </div>
+
+                    <!-- FIFO Allocations -->
+                    <div class="allocation-section">
+
+                        <div class="allocation-section-heading">
+                            <div>
+                                <h4>
+                                    <mat-icon>layers</mat-icon>
+                                    FIFO Lot Allocations
+                                </h4>
+                                <p>Actual inventory lots consumed during release.</p>
+                            </div>
+
+                            <span class="allocation-count">
+                                {{ item.allocations.length }} allocation(s)
+                            </span>
+                        </div>
+
+                        <!-- Desktop -->
+                        <div class="allocation-table">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Source Reference / Lot</th>
+                                        <th>Received Date</th>
+                                        <th>Quantity Consumed</th>
+                                        <th>Unit Cost</th>
+                                        <th class="text-right">Subtotal</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    <tr *ngFor="let allocation of item.allocations">
+                                        <td class="lot-reference">
+                                            {{ allocation.sourceCode }}
+                                        </td>
+
+                                        <td>
+                                            {{ allocation.receivedDate | date:'MMM d, y' }}
+                                        </td>
+
+                                        <td>
+                                            {{ allocation.quantityConsumed | number:'1.0-3' }}
+                                            {{ item.uomAbbreviation }}
+                                        </td>
+
+                                        <td>
+                                            {{ allocation.unitCostAtConsumption
+                                            | currency:'PHP':'symbol':'1.2-2' }}
+                                        </td>
+
+                                        <td class="cost-cell">
+                                            {{ allocation.totalCost
+                                            | currency:'PHP':'symbol':'1.2-2' }}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Mobile -->
+                        <div class="mobile-allocations">
+                            <div class="allocation-card" *ngFor="let allocation of item.allocations">
+
+                                <div class="allocation-lot">
+                                    <span>Source Reference / Lot</span>
+                                    <strong>{{ allocation.sourceCode }}</strong>
+                                </div>
+
+                                <div class="allocation-card-grid">
+                                    <div>
+                                        <span>Received Date</span>
+                                        <strong>
+                                            {{ allocation.receivedDate | date:'MMM d, y' }}
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Quantity Consumed</span>
+                                        <strong>
+                                            {{ allocation.quantityConsumed | number:'1.0-3' }}
+                                            {{ item.uomAbbreviation }}
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Unit Cost</span>
+                                        <strong>
+                                            {{ allocation.unitCostAtConsumption
+                                            | currency:'PHP':'symbol':'1.2-2' }}
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Subtotal</span>
+                                        <strong>
+                                            {{ allocation.totalCost
+                                            | currency:'PHP':'symbol':'1.2-2' }}
+                                        </strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="product-total">
+                            <span>Product Total Cost</span>
+                            <strong>
+                                {{ getItemTotalCost(item)
+                                | currency:'PHP':'symbol':'1.2-2' }}
+                            </strong>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom Actions -->
+        <div class="bottom-actions">
+            <button type="button" class="payment-action-button" [class.mark-unpaid]="release.paymentStatus === 'PAID'"
+                (click)="updatePaymentStatus()" [disabled]="isUpdatingPayment">
+
+                <mat-icon *ngIf="!isUpdatingPayment">
+                    {{ release.paymentStatus === 'PAID'
+                    ? 'undo'
+                    : 'check_circle' }}
+                </mat-icon>
+
+                <mat-icon *ngIf="isUpdatingPayment" class="spin">
+                    refresh
+                </mat-icon>
+
+                {{ isUpdatingPayment
+                ? 'Updating...'
+                : release.paymentStatus === 'PAID'
+                ? 'Mark as Unpaid'
+                : 'Mark as Paid' }}
+            </button>
+
+            <button type="button" class="secondary-button" (click)="backToReleases()">
+                <mat-icon>arrow_back</mat-icon>
+                Back to Releases
+            </button>
+        </div>
+
+    </ng-container>
+</div>
